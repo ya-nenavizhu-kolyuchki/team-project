@@ -352,6 +352,29 @@ function renderHistory() {
   selectVersion(0);
 }
 
+const memoryOnly = new Set<string>();
+
+async function refreshHistory() {
+  const id = project.value;
+  if (running || !id || !db || memoryOnly.has(id) || workspace.hidden) return;
+  const current = rows;
+  try {
+    const latest = await readRuns(db, id);
+    // Runs are append-only. Preserve the selected comparison when nothing changed.
+    if (running || project.value !== id || current !== rows || latest.length <= rows.length) return;
+    rows = latest;
+    session.set(id, rows);
+    renderHistory();
+  } catch {
+    // Keep the current view and retry on the next focus.
+  }
+}
+
+window.addEventListener('focus', refreshHistory);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void refreshHistory();
+});
+
 async function switchProject() {
   setRunning(true);
   error.hidden = true;
@@ -359,7 +382,7 @@ async function switchProject() {
   get('file-name').textContent = 'Файл ещё не выбран';
   const id = project.value;
   try {
-    rows = session.get(id) ?? (db ? await readRuns(db, id) : []);
+    rows = db && !memoryOnly.has(id) ? await readRuns(db, id) : session.get(id) ?? [];
     session.set(id, rows);
     try { localStorage.setItem('last-game-project', id); } catch { /* Optional preference */ }
     editingProject(false);
@@ -373,9 +396,18 @@ async function switchProject() {
 }
 
 async function persist(item: Project | Run) {
-  if (!db) return;
-  try { await save(db, item); }
-  catch { temporaryHistory(); }
+  const id = 'report' in item ? item.project : item.id;
+  if (!db || memoryOnly.has(id)) return;
+  try {
+    await save(db, item);
+    if ('report' in item) {
+      rows = await readRuns(db, id);
+      session.set(id, rows);
+    }
+  } catch {
+    memoryOnly.add(id);
+    temporaryHistory();
+  }
 }
 
 project.onchange = switchProject;
