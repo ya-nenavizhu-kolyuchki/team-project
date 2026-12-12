@@ -1,0 +1,77 @@
+"""Extract a build in a disposable child process; stdout carries its result."""
+import json
+import stat
+import sys
+import zipfile
+import zlib
+from pathlib import Path, PureWindowsPath
+
+MAX_ENTRIES = 5000
+MAX_BYTES = 100_000_000
+CHUNK = 64 * 1024
+
+
+class InvalidBuild(ValueError):
+    pass
+
+
+class ArchiveReader:
+    """Bound ZIP metadata reads before zipfile allocates the central directory."""
+    def __init__(self, stream):
+        self.stream = stream
+
+    def read(self, size=-1):
+        if size < 0:
+            position = self.stream.tell()
+            size = self.stream.seek(0, 2) - position
+            self.stream.seek(position)
+        if size > 8_000_000:
+            raise InvalidBuild("Служебные данные ZIP превышают лимит проверки 8 МБ.")
+        return self.stream.read(size)
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+def extract(source, directory):
+    total = 0
+    with source.open("rb") as stream, zipfile.ZipFile(ArchiveReader(stream)) as archive:
+        entries = archive.infolist()
+        if len(entries) > MAX_ENTRIES:
+            raise InvalidBuild("В архиве больше 5 000 записей.")
+        if sum(item.file_size for item in entries) > MAX_BYTES:
+            raise InvalidBuild("Распакованный объём превышает 100 МБ.")
+        for item in entries:
+            name = item.orig_filename
+            parts = name.removesuffix("/").split("/")
+            kind = stat.S_IFMT(item.external_attr >> 16)
+            if (any(part in ("", ".", "..") for part in parts)
+                    or "\\" in name or "\x00" in name or PureWindowsPath(name).drive
+                    or kind not in (0, stat.S_IFDIR, stat.S_IFREG)):
+                raise InvalidBuild("Недопустимый путь или тип записи ZIP.")
+            target = directory.joinpath(*parts)
+            if item.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(item) as src, target.open("xb") as dst:
+                while True:
+                    data = src.read(CHUNK)
+                    if not data:
+                        break
+                    total += len(data)
+                    if total > MAX_BYTES:
+                        raise InvalidBuild("Распакованный объём превышает 100 МБ.")
+                    dst.write(data)
+    return total
+
+
+if __name__ == "__main__":
+    try:
+        result = {"size": extract(Path(sys.argv[1]), Path(sys.argv[2]))}
+    except InvalidBuild as error:
+        result = {"error": str(error)}
+    except (zipfile.BadZipFile, RuntimeError, EOFError, ValueError, zlib.error,
+            FileExistsError, IsADirectoryError, NotADirectoryError):
+        result = {"error": "ZIP повреждён, содержит конфликт путей или использует неподдерживаемый формат."}
+    print(json.dumps(result))
