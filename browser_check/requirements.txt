@@ -1,0 +1,5 @@
+# Tested runtime: CPython 3.12.13 (Windows x64)
+# python -m playwright install chromium --only-shell
+# Chromium Headless Shell 158.0.8127.18 (revision 1254)
+playwright==1.65.0
+greenlet==3.5.6
