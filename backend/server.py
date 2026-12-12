@@ -99,11 +99,19 @@ def process_upload():
             verdict = check(ident, "passed", f"Распаковано {result['size']} байт.", "Исправления не требуются.")
         archive_checks = [verdict]
         if "has_index" in result:
+            index_hint = "Добавьте index.html в корень ZIP с точным регистром имени."
+            if not result["has_index"]:
+                nested = next((p for p in directory.rglob("index.html")
+                               if p.is_file() and p.name == "index.html" and p.parent != directory), None)
+                if nested is not None:
+                    index_hint = (f"В архиве найден «{nested.relative_to(directory)}». Если это стартовая "
+                                  "страница игры, упакуйте содержимое её папки так, чтобы index.html "
+                                  "лежал в корне ZIP. Проверьте относительные пути к ресурсам.")
             for ident, description, paths, hint in (
                 ("archive.index", "index.html в корне", [] if result["has_index"] else ["index.html"],
-                 "Добавьте index.html в корень ZIP с точным регистром имени."),
+                 index_hint),
                 ("archive.names", "Имена файлов и папок", result["invalid_names"],
-                 "Уберите пробелы и кириллицу из имени и обновите ссылки в игре."),
+                 "Для указанного файла или папки выберите имя латиницей без пробелов. Обновите пути в HTML, CSS и JavaScript, пересоберите ZIP и проверьте загрузку ресурсов."),
             ):
                 findings = [dict(id=path, description=description, location=path,
                                  evidence=f"Нет файла {path} в корне ZIP." if ident == "archive.index"
@@ -113,6 +121,23 @@ def process_upload():
                               findings[0]["evidence"] if findings else "Проверка пройдена.",
                               hint if findings else "Исправления не требуются.", findings)
                 entry["description"] = description
+                archive_checks.append(entry)
+            for key, title, paths, evidence, tip in (
+                ("archive.empty_index", "Содержимое стартовой страницы",
+                 ["index.html"] if result["empty_index"] else [], "Файл содержит 0 байт.",
+                 "Проверьте результат экспорта игры и замените пустой index.html стартовой страницей."),
+                ("archive.png_signature", "Формат файлов PNG", result["invalid_png"],
+                 "Начало файла не соответствует формату PNG.",
+                 "Откройте исходное изображение, экспортируйте его как PNG или исправьте расширение и ссылки в игре."),
+            ):
+                if key == "archive.empty_index" and not result["has_index"]:
+                    continue
+                findings = [dict(id=path, description=title, location=path,
+                                 evidence=evidence, hint=tip) for path in paths]
+                entry = check(key, "issue" if findings else "passed",
+                              evidence if findings else "Проверка пройдена.",
+                              tip if findings else "Исправления не требуются.", findings)
+                entry["description"] = title
                 archive_checks.append(entry)
         groups = [dict(id="archive", checks=archive_checks)]
         reason = "Браузерная проверка ещё не подключена." if verdict["status"] == "passed" else verdict["evidence"]
@@ -131,7 +156,7 @@ def process_upload():
             except Exception:
                 app.logger.exception("Ошибка браузерной проверки")
                 reason = "Браузерная проверка прервана."
-        for group, ids in (("resources", ["resources.requests"]), ("javascript", ["javascript.runtime"]),
+        for group, ids in (("resources", ["resources.requests"]), ("javascript", ["javascript.runtime", "javascript.console"]),
                            ("sdk", ["sdk.connection", "sdk.init", "sdk.ready"])):
             if group in observed:
                 groups.append(observed[group])

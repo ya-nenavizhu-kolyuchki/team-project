@@ -2,7 +2,7 @@
 import hashlib
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 from weakref import WeakSet
 
 from playwright.async_api import Request, Response
@@ -37,7 +37,7 @@ class Events:
         self.main_error = ""
         self.sdk_reason = ""
         self.blocked = []
-        self.findings = {"resources": [], "javascript": []}
+        self.findings = {"resources": [], "javascript": [], "console": []}
         self.limited = set()
         self.occurrences = {}
         self.http_errors = WeakSet()
@@ -113,10 +113,40 @@ class Events:
             return
         url = self.clip("resources", req.url)
         info = f"{req.method[:32]} {req.resource_type}"
-        hint = ("Проверьте путь, регистр имени и наличие файла в сборке." if code == "404"
-                else "Проверьте обработчик запроса и доступность ресурса на сервере.")
-        self.add("resources", kind, url, f"{info} {code}", "Ресурс не загружен",
+        path = unquote(urlsplit(url).path) or "/"
+        title = f"{req.method[:32]} {path} — {reason}"
+        if code == "404":
+            hint = (f"Откройте ZIP и найдите файл по пути «{path.lstrip('/')}» от корня архива. "
+                    "Если он лежит в другом каталоге или отличается регистр букв, исправьте ссылку "
+                    "в игре либо путь при сборке. Если файла нет — добавьте его в сборку. "
+                    "Загрузите новый ZIP и убедитесь, что запрос больше не возвращает 404.")
+        elif kind == "request_failed":
+            hint = (f"В инструментах разработчика откройте «Сеть», повторите загрузку «{path}» "
+                    f"и проверьте причину сбоя «{reason}». После исправления повторите запуск "
+                    "и проверьте, что запрос завершился.")
+        else:
+            hint = (f"Откройте запрос {req.method[:32]} «{path}» на вкладке «Сеть». "
+                    f"Сервер ответил {reason}. Проверьте тело ответа и обработчик этого адреса, "
+                    "затем повторите проверку сборки.")
+        self.add("resources", kind, url, f"{info} {code}", title,
                  f"{info} | {reason}", hint)
+
+    def console(self, event):
+        if event.get("type") != "error" or not self.room("console"):
+            return
+        frames = event.get("stackTrace", {}).get("callFrames", [])
+        top = frames[0] if frames else {}
+        url = top.get("url") or self.url
+        args = event.get("args", [])
+        message = self.clip("console", " ".join(
+            str(arg.get("value", arg.get("description", arg.get("type", ""))))[:MAX_TEXT]
+            for arg in args[:8]))
+        line = top.get("lineNumber", -1) + 1
+        self.add("console", "console_error", self.clip("console", url), message,
+                 "Игра записала сообщение через console.error",
+                 f"Строка {line or 'неизвестна'} | {message}",
+                 "Откройте место вызова console.error и проверьте условие, которое привело к записи. "
+                 "Если игра обработала ситуацию штатно, уточните уровень сообщения.")
 
     def exception(self, event):
         if not self.room("javascript"):
@@ -142,13 +172,32 @@ class Events:
                               for f in frames)
         stack = self.clip("javascript", stack, MAX_STACK)
         position = f"{line}:{column}" if line else "позиция неизвестна"
+        frame_url = top.get("url") or url
+        file = unquote(urlsplit(frame_url).path) if allowed(frame_url, self.local) else frame_url
+        place = f"{file}:{position}" if line else file
+        if promise:
+            action = ("Найдите операцию, вернувшую отклонённый Promise. Проверьте причину "
+                      "отклонения и обработайте ошибку там, где ожидаете результат "
+                      "(await внутри try/catch или обработчик .catch()).")
+        elif "ReferenceError" in message:
+            action = "Проверьте объявление и импорт указанного имени и порядок загрузки скриптов."
+        elif "TypeError" in message:
+            action = "Проверьте значение и тип объекта перед операцией, указанной в сообщении."
+        else:
+            action = "Поставьте точку останова в указанной позиции и проверьте условие, при котором возникает исключение."
+        hint = (f"Откройте «{place}» в исходниках сборки. {action} "
+                "Повторите действие в исправленной сборке и сравните отчёты.")
         self.add("javascript", kind, url, message,
-                 "Необработанное отклонение Promise" if promise else "Необработанная ошибка JavaScript",
-                 f"{position} | {message}\n{stack}",
-                 "Обработайте отклонение через catch или try/await." if promise
-                 else "Проверьте код в указанной позиции и стек вызовов.")
+                 f"{'Отклонённый Promise' if promise else 'Ошибка JavaScript'}: {message}",
+                 f"{position} | {message}\n{stack}", hint)
 
     def group(self, name, reason):
+        checks = [self._check(name, reason)]
+        if name == "javascript":
+            checks.append(self._check("console", reason))
+        return {"id": name, "checks": checks}
+
+    def _check(self, name, reason):
         resources = name == "resources"
         findings = self.findings[name]
         notes = [reason] if reason else []
@@ -160,12 +209,16 @@ class Events:
         status = "issue" if findings else "unverified" if notes else "passed"
         if findings:
             notes.insert(0, f"Подтверждено проблем: {len(findings)}.")
-        check = dict(
-            id="resources.requests" if resources else "javascript.runtime",
-            description="Загрузка ресурсов" if resources else "Ошибки JavaScript и Promise",
+        identities = {
+            "resources": ("resources.requests", "Загрузка ресурсов"),
+            "javascript": ("javascript.runtime", "Ошибки JavaScript и Promise"),
+            "console": ("javascript.console", "Сообщения игры через console.error"),
+        }
+        check_id, description = identities[name]
+        return dict(
+            id=check_id, description=description,
             status=status, complete=complete, location=None,
             evidence="\n".join(notes) or "За время наблюдения ошибок нет.",
             hint=(findings[0]["hint"] if findings else "Повторите проверку с доступными локальными ресурсами."
                   if notes else "Исправления не требуются."), findings=findings,
         )
-        return {"id": name, "checks": [check]}

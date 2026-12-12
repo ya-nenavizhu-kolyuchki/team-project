@@ -145,6 +145,8 @@ class BrowserTests(unittest.TestCase):
         fixed = inspect("<script>console.error('same');fetch('/slow')</script>", "/redirect")
         for key in ("javascript.runtime", "resources.requests"):
             self.assertEqual(fixed[key]["status"], "passed")
+        self.assertEqual(fixed["javascript.console"]["status"], "issue")
+        self.assertIn("same", fixed["javascript.console"]["findings"][0]["evidence"])
 
     def test_blocked(self):
         c = inspect('<script src="https://example.invalid/sdk.js"></script>'

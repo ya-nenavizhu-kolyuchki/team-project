@@ -71,6 +71,7 @@ async def _run(url, timeout, before_load, observation, sdk_timeout, hooks):
                 context.on("requestfailed", events.failed)
                 session = await context.new_cdp_session(page)
                 session.on("Runtime.exceptionThrown", events.exception)
+                session.on("Runtime.consoleAPICalled", events.console)
                 await session.send("Runtime.enable")
                 await hooks.before_load(page)
             if before_load:

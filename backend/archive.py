@@ -38,6 +38,8 @@ def extract(source, directory):
     total = 0
     invalid_names = set()
     has_index = False
+    empty_index = False
+    invalid_png = []
     with source.open("rb") as stream, zipfile.ZipFile(ArchiveReader(stream)) as archive:
         entries = archive.infolist()
         if len(entries) > MAX_ENTRIES:
@@ -54,6 +56,7 @@ def extract(source, directory):
                 raise InvalidBuild("Недопустимый путь или тип записи ZIP.")
             if name == "index.html" and not item.is_dir():
                 has_index = True
+                empty_index = item.file_size == 0
             for depth, part in enumerate(parts, 1):
                 if " " in part or any("CYRILLIC" in unicodedata.name(ch, "") for ch in part):
                     invalid_names.add("/".join(parts[:depth]))
@@ -63,6 +66,10 @@ def extract(source, directory):
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
             with archive.open(item) as src, target.open("xb") as dst:
+                if name.lower().endswith(".png"):
+                    header = src.peek(8)[:8]
+                    if header != b"\x89PNG\r\n\x1a\n":
+                        invalid_png.append(name)
                 while True:
                     data = src.read(CHUNK)
                     if not data:
@@ -71,7 +78,7 @@ def extract(source, directory):
                     if total > MAX_BYTES:
                         raise InvalidBuild("Распакованный объём превышает 100 МБ.")
                     dst.write(data)
-    return {"size": total, "has_index": has_index, "invalid_names": sorted(invalid_names)}
+    return {"size": total, "has_index": has_index, "empty_index": empty_index, "invalid_png": sorted(invalid_png), "invalid_names": sorted(invalid_names)}
 
 
 if __name__ == "__main__":
