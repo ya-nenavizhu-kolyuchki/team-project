@@ -1,18 +1,25 @@
 # Проверка SDK
 
 Модуль формирует группу `sdk` для [отчёта версии 1](../../docs/contracts.md).
-Он не запускает браузер и не задаёт таймаут. Пример подключения для асинхронного Playwright до согласования интерфейса с задачей №2
+Сервер получает обычный dict через `backend.sdk.report.sdk_group(snapshot, location=..., reason=...)`. Для этой функции достаточно стандартной библиотеки Python. Обработчики в `backend.sdk.hooks` используют `playwright.async_api`.
+
+## Подключение к браузерной проверке
+
+Создайте отдельный экземпляр на каждый прогон. Передайте `hooks.before_load` и `hooks.after_load` как одноимённые параметры браузерного модуля. Порядок вызовов внутри модуля
 
 ```python
-from backend.sdk.report import OBSERVER, sdk_group
+from backend.sdk.hooks import SDKHooks
 
-await page.add_init_script(script=OBSERVER)  # до page.goto(...)
-# Здесь браузерная проверка открывает игру и наблюдает её работу.
-snapshot = await page.evaluate("window.__sdkSnapshot?.()")
-group = sdk_group(snapshot, location=page.url)
+hooks = SDKHooks()
+await hooks.before_load(page)
+await page.goto(url)
+# Общая проверка ресурсов и JavaScript
+group = await hooks.after_load(page)  # до закрытия страницы
 ```
 
-Снимок нужно получить до закрытия страницы. Если страница уже недоступна, передайте последний доступный снимок или None и причину через `reason`. Для пропущенного запуска используйте `sdk_group(location=None, reason="Нет index.html")`.
+Обработчик возвращает готовую группу SDK. Браузер, контекст и общий таймаут остаются под управлением браузерного модуля. Если при таймауте страница доступна и есть время прочитать её, используйте `await hooks.after_load(page, reason="Истёк таймаут проверки.")`. При закрытии страницы или отмене задачи вызовите `hooks.result("Истёк таймаут проверки.")` без await. Этот вызов не обращается к браузеру.
+
+Кэш обновляется только при успешном чтении через after_load. До первого чтения результат при отмене — три unverified с причиной. Фонового опроса нет. Для пропущенного запуска используйте `sdk_group(location=None, reason="Нет index.html")`.
 
 ## Локальный пример для тестовых ZIP
 
@@ -37,4 +44,6 @@ group = sdk_group(snapshot, location=page.url)
 
 ## Самопроверка
 
-Из корня репозитория запустите `python -m unittest discover -s backend/sdk/tests -v`. Нужны Python 3 и Node.js (проверено на Python 3.12 и Node.js 24). Тесты выполняют JavaScript в Node.js с имитацией window. Проверка в Chromium выполняется отдельно при интеграции.
+Из корня репозитория запустите `python -m unittest discover -s backend/sdk/tests -v`. Для базовых тестов нужны Python и Node.js. Без Playwright тесты обработчиков пропускаются. Проверено на Python 3.12, Playwright 1.62.0 и Node.js 24. Эта версия Playwright требует Python >=3.10. Для сервера на Python 3.9.6 доступен независимый модуль report.py.
+
+Сценарии JavaScript используют Node.js с имитацией window, тесты обработчиков — имитацию Page. Проверка в Chromium выполняется отдельно при интеграции.
