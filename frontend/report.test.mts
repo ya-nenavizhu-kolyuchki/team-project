@@ -125,3 +125,17 @@ test('report validation rejects duplicate groups and inconsistent statuses', () 
   report.groups[1].checks[0].status = 'passed';
   assert.throws(() => parseReport(report));
 });
+
+test('timeline round-trips with a bounded JPEG and remains optional for legacy reports', () => {
+  const report = example('with-issues');
+  const finding = report.groups[2].checks[0].findings[0];
+  finding.timeline = {
+    action: 'Загрузка страницы',
+    elapsed_ms: 100,
+    screenshot: { mime_type: 'image/jpeg', elapsed_ms: 130, data: 'YWJj' },
+  };
+  const parsed = parseReport(JSON.parse(JSON.stringify(report)));
+  assert.deepEqual(parsed.groups[2].checks[0].findings[0].timeline, finding.timeline);
+  finding.timeline.screenshot!.elapsed_ms = 80;
+  assert.throws(() => parseReport(report));
+});

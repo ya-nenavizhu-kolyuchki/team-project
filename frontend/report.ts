@@ -20,6 +20,11 @@ export interface Finding {
   location: string | null;
   evidence: string;
   hint: string;
+  timeline?: {
+    action: string;
+    elapsed_ms: number;
+    screenshot?: { mime_type: 'image/jpeg'; elapsed_ms: number; data: string };
+  };
 }
 
 export interface Check {
@@ -56,10 +61,25 @@ function isText(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function isElapsed(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isTimeline(value: unknown): boolean {
+  if (!isObject(value) || !isText(value.action) || !isElapsed(value.elapsed_ms)) return false;
+  const screenshot = value.screenshot;
+  return screenshot === undefined || (isObject(screenshot) &&
+    screenshot.mime_type === 'image/jpeg' && isElapsed(screenshot.elapsed_ms) &&
+    screenshot.elapsed_ms >= value.elapsed_ms && typeof screenshot.data === 'string' &&
+    screenshot.data.length > 0 && screenshot.data.length <= 256_000 &&
+    screenshot.data.length % 4 === 0 && /^[a-z0-9+/]+={0,2}$/i.test(screenshot.data));
+}
+
 function isFinding(value: unknown): value is Finding {
   return isObject(value) && isText(value.id) && isText(value.description) &&
     (value.location === null || isText(value.location)) &&
-    isText(value.evidence) && isText(value.hint);
+    isText(value.evidence) && isText(value.hint) &&
+    (value.timeline === undefined || isTimeline(value.timeline));
 }
 
 function uniqueIds(entries: { id: string }[]): boolean {

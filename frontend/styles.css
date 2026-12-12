@@ -123,6 +123,8 @@ a { color: var(--link); }
 .examples { border-top: 1px solid var(--line); margin-top: 17px; padding-top: 13px; font-size: .91rem; color: var(--muted); }
 .example-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .downloads a { display: inline-block; margin-left: 6px; }
+.report-picker { display: inline-block; margin-top: 12px; color: var(--link); text-decoration: underline; cursor: pointer; }
+.upload:has(#report-file:focus-visible) .report-picker { outline: 3px solid var(--yellow); outline-offset: 3px; }
 .sdk-examples { margin-top: 12px; }
 .sdk-examples ul { display: grid; gap: 8px; padding: 0; margin: 10px 0 0; list-style: none; }
 .sdk-examples li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
@@ -159,6 +161,11 @@ details dl { display: grid; grid-template-columns: minmax(0, .28fr) minmax(0, 1f
 dt { color: var(--muted); }
 dd { margin: 0; white-space: pre-wrap; }
 .finding { padding: 9px 12px; border-left: 3px solid #e5859e; margin-top: 10px; background: var(--raised); border-radius: 4px 12px 12px 4px; }
+.finding-evidence { margin-top: 6px; border-top: 0; }
+.finding-evidence summary { color: var(--link); }
+.finding-evidence figure { margin: 8px 0 0; }
+.finding-evidence img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+.finding-evidence figcaption { margin-top: 4px; color: var(--muted); font-size: .88rem; }
 .comparison h3 { margin-top: 12px; }
 .comparison ul { margin: 4px 0 0; padding-left: 24px; }
 footer { padding: 26px 0; color: var(--muted); font-size: .88rem; }

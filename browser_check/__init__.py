@@ -3,12 +3,14 @@
 import asyncio
 import logging
 import math
+import time
 from collections.abc import Awaitable, Callable
 
 from playwright.async_api import Error, Page, Route, async_playwright
 
 from backend.sdk.hooks import SDKHooks
 from .events import Events, allowed
+from .screenshots import Screenshots
 
 BeforeLoad = Callable[[Page], Awaitable[None]]
 
@@ -28,6 +30,7 @@ async def _run(url, timeout, before_load, observation, sdk_timeout, hooks):
         raise ValueError("Expected non-negative observation time")
     events = Events(url)
     browser = context = page = None
+    screenshots = None
     # Keep a reference to a late driver so cleanup can stop it even on startup timeout.
     driver = asyncio.create_task(async_playwright().start())
 
@@ -67,6 +70,8 @@ async def _run(url, timeout, before_load, observation, sdk_timeout, hooks):
             await context.route_web_socket("**/*", block_socket)
             page = await context.new_page()
             if hooks:
+                screenshots = Screenshots(page, events.elapsed)
+                events.on_finding = screenshots.capture
                 context.on("response", events.response)
                 context.on("requestfailed", events.failed)
                 session = await context.new_cdp_session(page)
@@ -75,9 +80,11 @@ async def _run(url, timeout, before_load, observation, sdk_timeout, hooks):
                 await hooks.before_load(page)
             if before_load:
                 await before_load(page)
+            events.start = time.monotonic()
             await page.goto(url, wait_until="load", timeout=0)
             if not hooks:
                 return await page.title()
+            events.action = "Наблюдение после загрузки"
             # Prime SDKHooks.result() in case the document becomes inaccessible later.
             await hooks.after_load(page, reason=sdk_reason())
             await asyncio.sleep(observation)
@@ -100,6 +107,8 @@ async def _run(url, timeout, before_load, observation, sdk_timeout, hooks):
             sdk = hooks.result(reason=sdk_reason())
     finally:
         events.active = False
+        if screenshots:
+            await screenshots.finish()
         if context:
             await _close(context.close, 1)
         if browser:
@@ -127,3 +136,4 @@ async def check_browser(url: str, timeout_seconds: float = 25, *,
 def run_browser(url: str, timeout_seconds: float = 25) -> list[dict]:
     """Synchronous Flask BROWSER_RUNNER adapter."""
     return asyncio.run(check_browser(url, timeout_seconds))
+

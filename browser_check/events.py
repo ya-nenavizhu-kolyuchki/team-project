@@ -29,7 +29,7 @@ def allowed(url: str, local: str) -> bool:
 
 
 class Events:
-    def __init__(self, url: str):
+    def __init__(self, url: str, on_finding=None):
         self.url = url
         self.local = origin(url)
         self.start = time.monotonic()
@@ -41,6 +41,8 @@ class Events:
         self.limited = set()
         self.occurrences = {}
         self.http_errors = WeakSet()
+        self.action = "Загрузка страницы"
+        self.on_finding = on_finding
 
     def clip(self, group, value, limit=MAX_TEXT):
         if len(value) <= limit:
@@ -64,10 +66,15 @@ class Events:
         base = f"{kind}.{digest}"
         index = self.occurrences.get(base, 0) + 1
         self.occurrences[base] = index
-        self.findings[group].append(dict(
+        elapsed = self.elapsed()
+        finding = dict(
             id=f"{base}.{index}", description=description, location=url,
-            evidence=f"{kind} +{self.elapsed()} мс | {url} | {details}", hint=hint,
-        ))
+            evidence=f"{kind} +{elapsed} мс | {url} | {details}", hint=hint,
+            timeline=dict(action=self.action, elapsed_ms=elapsed),
+        )
+        self.findings[group].append(finding)
+        if self.on_finding:
+            self.on_finding(finding)
 
     def elapsed(self):
         return round((time.monotonic() - self.start) * 1000)
@@ -169,3 +176,4 @@ class Events:
                   if notes else "Исправления не требуются."), findings=findings,
         )
         return {"id": name, "checks": [check]}
+
