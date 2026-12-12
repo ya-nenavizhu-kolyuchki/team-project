@@ -44,6 +44,63 @@ test('evidence can change while the identified problem remains the same', () => 
   assert.equal(diff.added.length + diff.resolved.length, 0);
 });
 
+test('partial issue checks preserve findings without confirming absent findings in either direction', () => {
+  const before = example('with-issues');
+  const beforeCheck = before.groups[2].checks[0];
+  beforeCheck.findings.push({ ...beforeCheck.findings[0], id: 'second-error' });
+  const after = structuredClone(before);
+  const afterCheck = after.groups[2].checks[0];
+  afterCheck.findings.pop();
+  afterCheck.complete = false;
+
+  const parsed = parseReport(JSON.parse(JSON.stringify(after)));
+  assert.equal(parsed.groups[2].checks[0].complete, false);
+  const forward = compareReports(before, parsed);
+  assert.equal(forward.resolved.length, 0);
+  assert.ok(forward.recurring.some(({ finding }) => finding.id === 'counter-init'));
+  assert.deepEqual(forward.noLongerVerified.map(({ finding }) => finding.id), ['second-error']);
+
+  const reverse = compareReports(parsed, before);
+  assert.equal(reverse.added.length, 0);
+  assert.deepEqual(reverse.newWithoutBaseline.map(({ finding }) => finding.id), ['second-error']);
+
+  afterCheck.complete = true;
+  assert.deepEqual(compareReports(before, after).resolved.map(({ finding }) => finding.id), ['second-error']);
+});
+
+test('shifted occurrence numbers do not identify which identical JS error disappeared', () => {
+  const before = example('with-issues');
+  const after = structuredClone(before);
+  const sample = before.groups[2].checks[0].findings[0];
+  const first = { ...sample, id: 'js_error.6f05ffbd8469b85e.1', evidence: '10:1 | Error: load failed' };
+  const second = { ...sample, id: 'js_error.6f05ffbd8469b85e.2', evidence: '90:1 | Error: load failed' };
+  before.groups[2].checks[0].findings = [first, second];
+  after.groups[2].checks[0].findings = [{ ...second, id: first.id }];
+
+  for (const [oldReport, newReport] of [[before, after], [after, before]]) {
+    const diff = compareReports(oldReport, newReport);
+    assert.equal(diff.resolved.length + diff.added.length, 0);
+    assert.equal(diff.recurring.some(({ group }) => group === 'javascript'), false);
+    assert.deepEqual(diff.ambiguous.map(item => [item.previous.length, item.current.length]),
+      oldReport === before ? [[2, 1]] : [[1, 2]]);
+  }
+  assert.equal(compareReports(before, example('corrected')).resolved.filter(
+    ({ group }) => group === 'javascript',
+  ).length, 2);
+});
+
+test('report validation checks completeness type and status compatibility', () => {
+  const report = example('corrected');
+  const check = report.groups[2].checks[0];
+  assert.throws(() => parseReport({ ...report, groups: report.groups.map(group =>
+    group.id === 'javascript' ? { ...group, checks: [{ ...check, complete: 'false' }] } : group,
+  ) }));
+  check.complete = false;
+  assert.throws(() => parseReport(report));
+  check.status = 'unverified';
+  assert.equal(parseReport(report).groups[2].checks[0].complete, false);
+});
+
 test('report validation rejects duplicate groups and inconsistent statuses', () => {
   const report = example('with-issues');
   assert.throws(() => parseReport({ ...report, groups: [...report.groups.slice(1), report.groups[1]] }));

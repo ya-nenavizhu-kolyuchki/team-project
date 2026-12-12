@@ -99,6 +99,8 @@ function showReport(report: Report) {
     el('span', `Найдено проблем: ${findings}`, 'status issue'),
     el('span', `Не проверено: ${checks.filter(check => check.status === 'unverified').length}`, 'status unverified'),
   );
+  const partial = checks.filter(check => check.status === 'issue' && check.complete === false).length;
+  if (partial) summary.append(el('span', `Проверено частично: ${partial}`, 'status unverified'));
 
   reportSection.replaceChildren(header, summary);
   for (const id of groupIds) {
@@ -113,6 +115,9 @@ function showReport(report: Report) {
       row.open = check.status !== 'passed';
       const label = el('summary', check.description);
       label.append(el('span', statuses[check.status], `status ${check.status}`));
+      if (check.status === 'issue' && check.complete === false) {
+        label.append(el('span', 'Проверка неполная', 'status unverified'));
+      }
       row.append(label, detailsFor(check));
       for (const finding of check.findings) {
         const card = el('div', '', 'finding');
@@ -138,8 +143,8 @@ function showComparison(previous: Report, report: Report) {
     ['Исправлено', diff.resolved, 'passed'],
     ['Появилось', diff.added, 'issue'],
     ['Осталось', diff.recurring, 'issue'],
-    ['Повторно не проверено', diff.noLongerVerified, 'unverified'],
-    ['Найдено без предыдущей проверки', diff.newWithoutBaseline, 'unverified'],
+    ['Не удалось перепроверить', diff.noLongerVerified, 'unverified'],
+    ['Найдено без полной предыдущей проверки', diff.newWithoutBaseline, 'unverified'],
   ];
   for (const [title, rows, style] of categories) {
     const subtitle = el('h3');
@@ -150,6 +155,17 @@ function showComparison(previous: Report, report: Report) {
     for (const { group, finding } of rows) {
       const place = finding.location ? ` (${finding.location})` : '';
       list.append(el('li', `${groups[group]} · ${finding.description}${place}`));
+    }
+    comparison.append(list);
+  }
+  if (diff.ambiguous.length) {
+    comparison.append(el('h3', 'Одинаковые ошибки JavaScript'));
+    comparison.append(el('p', 'Какой именно вызов изменился, по отчётам определить нельзя.', 'meta'));
+    const list = el('ul');
+    for (const { previous: oldFindings, current: newFindings } of diff.ambiguous) {
+      const { location, description } = newFindings[0];
+      const place = location ? ` (${location})` : '';
+      list.append(el('li', `${description}${place}. Было зафиксировано ${oldFindings.length}, теперь ${newFindings.length}.`));
     }
     comparison.append(list);
   }

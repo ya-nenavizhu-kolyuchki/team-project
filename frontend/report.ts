@@ -26,6 +26,7 @@ export interface Check {
   id: string;
   description: string;
   status: Status;
+  complete?: boolean;
   location: string | null;
   evidence: string;
   hint: string;
@@ -69,7 +70,11 @@ function isCheck(value: unknown): value is Check {
   if (!isObject(value) || !isFinding(value) || !('status' in value) ||
       !('findings' in value)) return false;
   const { status, findings } = value;
-  return Array.isArray(findings) && findings.every(isFinding) && uniqueIds(findings) &&
+  const complete = 'complete' in value ? value.complete : undefined;
+  return (complete === undefined || typeof complete === 'boolean') &&
+    !(complete === false && status === 'passed') &&
+    !(complete === true && status === 'unverified') &&
+    Array.isArray(findings) && findings.every(isFinding) && uniqueIds(findings) &&
     (status === 'issue' ? findings.length > 0 :
       (status === 'passed' || status === 'unverified') && findings.length === 0);
 }
@@ -105,20 +110,64 @@ function outcomes(report: Report): Map<string, Check> {
     [JSON.stringify([group.id, check.id]), check] as const)));
 }
 
+// Chromium currently appends an occurrence number to a JS error fingerprint.
+// Those numbers can shift when a different occurrence disappears.
+function javascriptFamilies(findings: Finding[]) {
+  const families = new Map<string, Finding[]>();
+  for (const finding of findings) {
+    const key = /^(js_error|unhandled_rejection)\.[a-f0-9]{16}(?=\.[1-9]\d*$)/.exec(finding.id)?.[0];
+    if (!key) continue;
+    const family = families.get(key) ?? [];
+    family.push(finding);
+    families.set(key, family);
+  }
+  return families;
+}
+
+interface AmbiguousFindings {
+  previous: Finding[];
+  current: Finding[];
+}
+
 export function compareReports(previous: Report, current: Report) {
-  function difference(from: Report, to: Report) {
-    const other = outcomes(to);
+  const ambiguous: AmbiguousFindings[] = [];
+  const previousChecks = outcomes(previous);
+  const currentChecks = outcomes(current);
+  const excluded = new Map<string, Set<string>>();
+
+  for (const group of previous.groups) {
+    if (group.id !== 'javascript') continue;
+    for (const check of group.checks) {
+      const key = JSON.stringify([group.id, check.id]);
+      const next = currentChecks.get(key);
+      if (!next) continue;
+      const currentFamilies = javascriptFamilies(next.findings);
+      const ids = new Set<string>();
+      for (const [family, oldFindings] of javascriptFamilies(check.findings)) {
+        const newFindings = currentFamilies.get(family);
+        if (!newFindings || Math.max(oldFindings.length, newFindings.length) < 2) continue;
+        ambiguous.push({ previous: oldFindings, current: newFindings });
+        for (const finding of [...oldFindings, ...newFindings]) ids.add(finding.id);
+      }
+      if (ids.size) excluded.set(key, ids);
+    }
+  }
+
+  function difference(from: Report, other: Map<string, Check>) {
     const changed: ComparedFinding[] = [];
     const uncertain: ComparedFinding[] = [];
     const recurring: ComparedFinding[] = [];
     for (const { id: group, checks } of from.groups) {
       for (const check of checks) {
-        const match = other.get(JSON.stringify([group, check.id]));
+        const key = JSON.stringify([group, check.id]);
+        const match = other.get(key);
+        const uncertainIds = excluded.get(key);
         const knownIds = new Set(match?.findings.map(({ id }) => id));
         for (const finding of check.findings) {
+          if (uncertainIds?.has(finding.id)) continue;
           const item = { group, checkId: check.id, finding };
           if (knownIds.has(finding.id)) recurring.push(item);
-          else if (!match || match.status === 'unverified') uncertain.push(item);
+          else if (!match || match.status === 'unverified' || match.complete === false) uncertain.push(item);
           else changed.push(item);
         }
       }
@@ -126,13 +175,14 @@ export function compareReports(previous: Report, current: Report) {
     return { changed, uncertain, recurring };
   }
 
-  const before = difference(previous, current);
-  const after = difference(current, previous);
+  const before = difference(previous, currentChecks);
+  const after = difference(current, previousChecks);
   return {
     resolved: before.changed,
     added: after.changed,
     recurring: after.recurring,
     noLongerVerified: before.uncertain,
     newWithoutBaseline: after.uncertain,
+    ambiguous,
   };
 }
