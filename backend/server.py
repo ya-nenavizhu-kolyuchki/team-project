@@ -139,6 +139,7 @@ def process_upload():
                               tip if findings else "Исправления не требуются.", findings)
                 entry["description"] = title
                 archive_checks.append(entry)
+            archive_checks.extend(result["asset_checks"])
         groups = [dict(id="archive", checks=archive_checks)]
         reason = "Браузерная проверка ещё не подключена." if verdict["status"] == "passed" else verdict["evidence"]
         if result.get("has_index") is False:

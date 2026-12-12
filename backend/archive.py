@@ -12,6 +12,85 @@ MAX_BYTES = 100_000_000
 CHUNK = 64 * 1024
 
 
+# Each tuple lists allowed starts of a binary format. File extensions that
+# share a format (e.g. .jpg/.jpeg) use the same report ID.
+SIGNATURES = {
+    "jpeg": (b"\xff\xd8\xff",),
+    "gif": (b"GIF87a", b"GIF89a"),
+    "woff": (b"wOFF",),
+    "woff2": (b"wOF2",),
+    "wasm": (b"\x00asm",),
+    "glb": (b"glTF",),
+    "dds": (b"DDS ",),
+    "ktx": (b"\xabKTX 11\xbb\r\n\x1a\n",),
+    "ktx2": (b"\xabKTX 20\xbb\r\n\x1a\n",),
+    "gz": (b"\x1f\x8b\x08",),
+}
+JSON_LIMIT = 1_000_000
+
+
+def reject_constant(token):
+    raise ValueError(f"Недопустимое значение JSON: {token}")
+
+
+def inspect_asset(path, name, checks):
+    kind = path.suffix.lower().lstrip(".")
+    if kind == "jpg":
+        kind = "jpeg"
+    if kind not in SIGNATURES and kind not in ("webp", "json"):
+        return
+    is_json = kind == "json"
+    label = "Синтаксис JSON" if is_json else f"Формат {kind.upper()}"
+    hint = ("Откройте указанный файл и исправьте синтаксис в отмеченной позиции. Затем пересоберите ZIP."
+            if is_json else f"Проверьте настройки экспорта: сохраните файл в формате {kind.upper()} "
+            "или укажите его фактическое расширение и обновите ссылки.")
+    if kind not in checks:
+        checks[kind] = dict(id=f"archive.asset_{kind}", description=label, location=None,
+                            evidence="", hint=hint, findings=[], status="passed", complete=True)
+    check = checks[kind]
+    evidence = None
+    with path.open("rb") as stream:
+        if is_json:
+            if path.stat().st_size > JSON_LIMIT:
+                check["complete"] = False
+                return
+            try:
+                # The check concerns syntax, not the range of Python integers.
+                json.loads(stream.read(), parse_constant=reject_constant, parse_int=str)
+            except json.JSONDecodeError as error:
+                evidence = f"Строка {error.lineno}, столбец {error.colno}: {error.msg}."
+            except UnicodeDecodeError:
+                evidence = "Не удалось декодировать текст JSON."
+            except RecursionError:
+                check["complete"] = False
+                return
+            except ValueError as error:
+                evidence = str(error)
+        else:
+            header = stream.read(12)
+            if kind == "webp":
+                valid = header.startswith(b"RIFF") and header[8:12] == b"WEBP"
+            else:
+                valid = header.startswith(SIGNATURES[kind])
+            if not valid:
+                evidence = f"Заголовок файла не соответствует формату {kind.upper()}."
+    if evidence:
+        check["findings"].append(dict(id=name, location=name, description=label,
+                                      evidence=evidence, hint=hint))
+
+
+def asset_results(checks):
+    for check in checks.values():
+        count = len(check["findings"])
+        check["status"] = "issue" if count else ("passed" if check["complete"] else "unverified")
+        check["evidence"] = f"Проблем в проверенных файлах: {count}."
+        if not check["complete"]:
+            check["evidence"] += " Часть JSON пропущена по лимиту 1 МБ или глубине вложенности."
+        if check["status"] == "passed":
+            check["hint"] = "Исправления не требуются."
+    return list(checks.values())
+
+
 class InvalidBuild(ValueError):
     pass
 
@@ -40,6 +119,7 @@ def extract(source, directory):
     has_index = False
     empty_index = False
     invalid_png = []
+    asset_checks = {}
     with source.open("rb") as stream, zipfile.ZipFile(ArchiveReader(stream)) as archive:
         entries = archive.infolist()
         if len(entries) > MAX_ENTRIES:
@@ -78,7 +158,8 @@ def extract(source, directory):
                     if total > MAX_BYTES:
                         raise InvalidBuild("Распакованный объём превышает 100 МБ.")
                     dst.write(data)
-    return {"size": total, "has_index": has_index, "empty_index": empty_index, "invalid_png": sorted(invalid_png), "invalid_names": sorted(invalid_names)}
+            inspect_asset(target, name, asset_checks)
+    return {"asset_checks": asset_results(asset_checks), "size": total, "has_index": has_index, "empty_index": empty_index, "invalid_png": sorted(invalid_png), "invalid_names": sorted(invalid_names)}
 
 
 if __name__ == "__main__":
