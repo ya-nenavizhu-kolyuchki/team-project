@@ -8,6 +8,12 @@ export const sdkExamples = {
   'memory-ok': 'Память · исправная версия',
   'memory-no-ready': 'Память · Game Ready не вызван',
   'memory-offline-sdk': 'Память · SDK недоступен',
+  'maze-ok': 'Лабиринт · исправная версия',
+  'maze-init-retry': 'Лабиринт · повторный init',
+  'maze-delayed-init': 'Лабиринт · долгий init',
+  'maze-ready-error': 'Лабиринт · исключение в Game Ready',
+  'maze-missing-sprite': 'Лабиринт · отсутствует спрайт',
+  'maze-delayed-js': 'Лабиринт · ошибка JavaScript через 5 секунд',
 } as const;
 export type Demo = 'with-issues' | 'corrected' | keyof typeof sdkExamples;
 

@@ -1,4 +1,4 @@
-"""Generate two original mini-games and SDK regression fixtures for the demo."""
+"""Generate original mini-games and SDK regression fixtures for the demo."""
 import json
 import sys
 from pathlib import Path
@@ -66,6 +66,41 @@ GAMES = {
     document.querySelector('#board').append(card);
   });
 </script>"""),
+    "maze": ("Лабиринт", r"""
+<p>Дойдите до финиша клавишами со стрелками или кнопками.</p>
+<pre id="maze" aria-label="Поле лабиринта"></pre>
+<button data-move="ArrowUp" aria-label="Вверх">↑</button>
+<button data-move="ArrowDown" aria-label="Вниз">↓</button>
+<button data-move="ArrowLeft" aria-label="Влево">←</button>
+<button data-move="ArrowRight" aria-label="Вправо">→</button>
+<p id="maze-result" role="status"></p>
+<script>
+  const map = ['#####', '#··##', '##··#', '###★#', '#####'];
+  const moves = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+  let x = 1, y = 1;
+  const maze = document.querySelector('#maze');
+  const draw = () => {
+    maze.textContent = map.map((line, row) =>
+      row === y ? line.slice(0, x) + '●' + line.slice(x + 1) : line).join('\n');
+  };
+  function move(direction) {
+    const [dx, dy] = moves[direction];
+    if (map[y][x] === '★' || map[y + dy][x + dx] === '#') return;
+    x += dx;
+    y += dy;
+    draw();
+    if (map[y][x] === '★') document.querySelector('#maze-result').textContent = 'Финиш!';
+  }
+  document.querySelectorAll('[data-move]').forEach(button => {
+    button.onclick = () => move(button.dataset.move);
+  });
+  window.addEventListener('keydown', event => {
+    if (!Object.hasOwn(moves, event.key)) return;
+    event.preventDefault();
+    move(event.key);
+  });
+  draw();
+</script>"""),
 }
 
 CASES = (
@@ -75,7 +110,17 @@ CASES = (
     ("memory", "ok"),
     ("memory", "no-ready"),
     ("memory", "offline-sdk"),
+    ("maze", "ok"),
+    ("maze", "init-retry"),
+    ("maze", "delayed-init"),
+    ("maze", "ready-error"),
+    ("maze", "missing-sprite"),
+    ("maze", "delayed-js"),
 )
+
+READY_ERROR = "Maze ready adapter failed"
+DELAYED_ERROR = "Maze score update failed"
+MISSING_SPRITE = "images/finish.svg"
 
 
 def build_html(game, scenario):
@@ -85,29 +130,41 @@ def build_html(game, scenario):
         "no-ready": "",
         "late-ready": "setTimeout(() => sdk.features.LoadingAPI.ready(), 15_000);",
     }.get(scenario, "sdk.features.LoadingAPI.ready();")
+    retry = "() => window.YaGames.init()" if scenario == "init-retry" else None
+    on_init = f".catch({retry})" if retry else ""
+    extra = {
+        "missing-sprite": f'<img src="{MISSING_SPRITE}" alt="Финиш">',
+        "delayed-js": f'<script>setTimeout(() => {{ throw new Error("{DELAYED_ERROR}"); }}, 5000);</script>',
+    }.get(scenario, "")
     return f"""<!doctype html>
 <html lang="ru"><meta charset="utf-8"><title>{title}</title>
 <style>body {{ font: 20px system-ui; margin: 2rem; }} button {{ padding: .6em; margin: .2em; }}</style>
 <h1>{title}</h1>
 {gameplay}
+{extra}
 <script src="{script}"></script>
 <script>
   if (window.YaGames) {{
-    window.YaGames.init().then(sdk => {{ {ready} }}, () => {{}});
+    window.YaGames.init(){on_init}.then(sdk => {{ {ready} }}, () => {{}});
   }}
 </script></html>
 """
 
 
 def build_adapter(scenario):
-    failure = ""
-    if scenario == "init-error":
-        failure = 'throw Object.assign(new Error("Demo SDK: init-error"), { code: "DEMO_INIT_ERROR" });'
-    return f"""window.YaGames = {{
+    reject = 'throw Object.assign(new Error("Demo SDK: init-error"), { code: "DEMO_INIT_ERROR" });'
+    behavior = {
+        "init-error": reject,
+        "init-retry": f"if (++attempt === 1) {{ {reject} }}",
+        "delayed-init": "await new Promise(resolve => setTimeout(resolve, 15_000));",
+    }.get(scenario, "")
+    counter = "let attempt = 0;\n" if scenario == "init-retry" else ""
+    ready = f'throw new Error("{READY_ERROR}");' if scenario == "ready-error" else ""
+    return f"""{counter}window.YaGames = {{
   __localDemo: true,
   async init() {{
-    {failure}
-    return {{ features: {{ LoadingAPI: {{ ready() {{}} }} }} }};
+    {behavior}
+    return {{ features: {{ LoadingAPI: {{ ready() {{ {ready} }} }} }} }};
   }}
 }};
 """
@@ -118,9 +175,18 @@ def check(ident, description, evidence, status="passed", hint="Исправле�
                 evidence=evidence, hint=hint, findings=[])
 
 
+def add_problem(record, ident, evidence, hint, location):
+    record.update(status="issue", evidence=evidence, hint=hint, location=location)
+    record["findings"].append({
+        "id": ident,
+        **{key: record[key] for key in ("description", "location", "evidence", "hint")},
+    })
+
+
 def expected(name, scenario):
     offline = scenario == "offline-sdk"
     resource = check("resources.requests", "Загрузка ресурсов", "Ошибок загрузки не зафиксировано.")
+    javascript = check("javascript.runtime", "Ошибки JavaScript и Promise", "Необработанных ошибок не зафиксировано.")
     if offline:
         resource.update(status="unverified", complete=False,
                         evidence="Обращение к внешнему SDK заблокировано локальной сетевой политикой.",
@@ -133,21 +199,35 @@ def expected(name, scenario):
             record.update(status="unverified", evidence="Внешний SDK недоступен в локальном окружении.",
                           hint="Повторите в поддерживаемом окружении SDK.")
     elif scenario == "init-error":
-        init.update(status="issue", location="sdk-mock.js", evidence="Тестовый адаптер отклонил init(): DEMO_INIT_ERROR.",
-                    hint="Проверьте конфигурацию адаптера и обработку отказа init().")
-        init["findings"].append({
-            "id": "sdk.init.demo-error",
-            **{key: init[key] for key in ("description", "location", "evidence", "hint")},
-        })
+        add_problem(init, "sdk.init.demo-error", "Тестовый адаптер отклонил init(): DEMO_INIT_ERROR.",
+                    "Проверьте конфигурацию адаптера и обработку отказа init().", "sdk-mock.js")
         ready.update(status="unverified", evidence="Объект SDK не получен из-за отказа init().",
                      hint="Повторите после исправления инициализации.")
     elif scenario in ("late-ready", "no-ready"):
         ready.update(status="unverified", evidence="Сигнал Game Ready не наблюдался за 10 секунд.",
                      hint="Проверьте, когда вызывается ready(), и при необходимости повторите наблюдение.")
+    elif scenario == "init-retry":
+        init["evidence"] = "Первый init отклонён тестовым адаптером. Повторный init успешно завершился."
+    elif scenario == "delayed-init":
+        init.update(status="unverified", evidence="init() не завершился за 10 секунд.",
+                    hint="Проверьте длительность инициализации или повторите с большим окном наблюдения.")
+        ready.update(status="unverified", evidence="Game Ready не наблюдался: init() ещё выполняется.",
+                     hint="Повторите после завершения инициализации.")
+    elif scenario == "ready-error":
+        ready.update(status="unverified", evidence="Вызов ready() выбросил исключение.",
+                     hint="Проверьте исключение в группе JavaScript.")
+        add_problem(javascript, "maze.ready.rejection", READY_ERROR,
+                    "Проверьте обработку отказа после вызова ready().", "sdk-mock.js")
+    elif scenario == "missing-sprite":
+        add_problem(resource, "maze.sprite.404", f"GET /{MISSING_SPRITE} → HTTP 404.",
+                    "Добавьте изображение финиша или исправьте путь.", MISSING_SPRITE)
+    elif scenario == "delayed-js":
+        add_problem(javascript, "maze.score.late", DELAYED_ERROR,
+                    "Проверьте отложенное обновление счёта.", "index.html")
     groups = {
         "archive": [check("archive.index", "index.html в корне", "index.html найден.")],
         "resources": [resource],
-        "javascript": [check("javascript.runtime", "Ошибки JavaScript и Promise", "Необработанных ошибок не зафиксировано.")],
+        "javascript": [javascript],
         "sdk": [connection, init, ready],
     }
     return dict(schema_version=1, run_id=f"example-{name}", build_name=f"{name}.zip",
