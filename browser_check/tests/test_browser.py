@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 from browser_check import check_browser
-from browser_check.events import MAX_EVENTS
+from browser_check.events import Events, MAX_EVENTS
 
 
 @contextmanager
@@ -62,6 +62,52 @@ def inspect(html, path="/", **options):
 
 
 class BrowserTests(unittest.TestCase):
+    def test_move_js_and_promise(self):
+        source = """<script>
+        function fail(){ throw new Error('same') }
+        function outer(){ fail() }
+        outer()
+        </script>
+        <script>Promise.reject(new Error('same'))</script>
+        <script>throw new Error('same')</script>"""
+        first = inspect(source)["javascript.runtime"]
+        second = inspect("\n\n\n" + source.replace("throw", "    throw"))["javascript.runtime"]
+        self.assertTrue(first["complete"] and second["complete"])
+        ids = [f["id"] for f in first["findings"]]
+        self.assertEqual(len(set(ids)), 3)
+        self.assertCountEqual(ids, [f["id"] for f in second["findings"]])
+        for check, line in ((first, 2), (second, 5)):
+            evidence = check["findings"][0]["evidence"]
+            self.assertIn(f"| {line}:", evidence)
+            self.assertIn("at fail", evidence)
+            self.assertIn("at outer", evidence)
+
+    def test_message_and_file_are_part_of_id(self):
+        def finding(path, message, line):
+            events = Events("http://localhost:9000/")
+            url = events.url + path
+            events.exception({"exceptionDetails": {
+                "url": url, "text": "Uncaught", "lineNumber": line - 1,
+                "exception": {"description": f"Error: {message}\r\n\tat f ({url}:{line}:9)"},
+            }})
+            return events.findings["javascript"][0]
+
+        original = finding("a.js", "A", 3)
+        moved = finding("a.js", "A", 90)
+        self.assertEqual(original["id"], moved["id"])
+        self.assertIn("a.js:90:9", moved["evidence"])
+        self.assertNotEqual(original["id"], finding("b.js", "A", 3)["id"])
+        self.assertNotEqual(original["id"], finding("a.js", "B", 3)["id"])
+
+    def test_partial_resources(self):
+        c = inspect('<img src="/missing">', timeout_seconds=3, observation_seconds=6)
+        resource = c["resources.requests"]
+        self.assertFalse(resource["complete"])
+        self.assertEqual(resource["status"], "issue")
+        self.assertEqual(len(resource["findings"]), 1)
+        self.assertFalse(c["javascript.runtime"]["complete"])
+        self.assertEqual(c["javascript.runtime"]["status"], "unverified")
+
     def test_http_and_network(self):
         c = inspect('<img src="/missing"><script>fetch("/error");'
                     'fetch("/drop").catch(()=>{})</script>')
@@ -122,6 +168,8 @@ class BrowserTests(unittest.TestCase):
         self.assertIn("таймаут", c["sdk.ready"]["evidence"])
         self.assertEqual(c["resources.requests"]["status"], "unverified")
         self.assertEqual(c["javascript.runtime"]["status"], "issue")
+        self.assertFalse(c["javascript.runtime"]["complete"])
+        self.assertEqual(len(c["javascript.runtime"]["findings"]), 1)
 
     def test_delayed(self):
         c = inspect("<script>setTimeout(()=>{throw Error('late')},5000)</script>",
@@ -150,5 +198,6 @@ class BrowserTests(unittest.TestCase):
         c = inspect("<script>for(let i=0;i<110;i++) setTimeout(()=>{throw Error('x'.repeat(3000))})</script>")
         check = c["javascript.runtime"]
         self.assertEqual(len(check["findings"]), MAX_EVENTS)
+        self.assertFalse(check["complete"])
         self.assertIn("лимит", check["evidence"])
         self.assertNotIn("x" * 1500, check["findings"][0]["evidence"])
