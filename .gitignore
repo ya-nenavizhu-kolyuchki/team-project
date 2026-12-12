@@ -1,0 +1,4 @@
+.venv/
+.venv-browser/
+__pycache__/
+*.py[cod]
