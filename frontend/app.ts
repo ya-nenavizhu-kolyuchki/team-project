@@ -245,6 +245,13 @@ function showError(message: string) {
 function acceptReport(report: Report) {
   showReport(report);
   if (current) showComparison(current, report);
+  if (report.execution_error) {
+    if (current) {
+      comparison.append(el('p', 'После сбоя предыдущая сборка сохранена как база для следующего сравнения.', 'meta'));
+    }
+    announcement.textContent = report.execution_error.message;
+    return;
+  }
   current = report;
   announcement.textContent = `Отчёт для ${report.build_name} готов.`;
 }

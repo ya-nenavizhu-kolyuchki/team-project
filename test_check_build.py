@@ -4,10 +4,13 @@ import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
+from urllib.error import HTTPError
+from urllib.parse import urljoin
+from urllib.request import urlopen
 from uuid import NAMESPACE_URL, uuid5
 from zipfile import ZipFile
 
-from check_build import BROWSER_GROUPS, check_build, main, result, summary
+from check_build import BROWSER_GROUPS, check_browser, check_build, main, result, summary
 
 
 def successful_browser(directory):
@@ -79,6 +82,41 @@ class BuildCheckTests(unittest.TestCase):
                          [("archive.unpack", "passed"), ("archive.index", "passed"), ("archive.names", "issue")])
         self.assertEqual([(f["id"], f["location"]) for f in checks[-1]["findings"]],
                          [("my file.png", "my file.png"), ("новая папка", "новая папка")])
+
+    def test_asset_server_serves_files_without_directory_indexes(self):
+        assets = self.directory / "assets"
+        assets.mkdir()
+        (assets / "index.html").write_text("asset index", encoding="utf-8")
+
+        def verify_asset_routes(url, **_kwargs):
+            with urlopen(urljoin(url, "assets/index.html"), timeout=2) as response:
+                self.assertEqual(response.status, 200)
+            for path in ("assets/", "assets"):
+                with self.subTest(path=path), self.assertRaises(HTTPError) as error:
+                    urlopen(urljoin(url, path), timeout=2)
+                self.assertEqual(error.exception.code, 404)
+            return []
+
+        with patch("browser_check.run_browser", side_effect=verify_asset_routes):
+            check_browser(self.directory)
+
+    def test_case_distinct_assets_follow_the_filesystem_without_overwriting(self):
+        upper = self.directory / "Game.png"
+        upper.write_text("test")
+        case_sensitive = not (self.directory / "game.png").exists()
+        with ZipFile(self.build, "w") as archive:
+            archive.writestr("index.html", "<title>Test game</title>")
+            archive.writestr("assets/Game.png", "first")
+            archive.writestr("assets/game.png", "second")
+
+        def verify_files(directory):
+            self.assertEqual((directory / "assets/Game.png").read_text(), "first")
+            self.assertEqual((directory / "assets/game.png").read_text(), "second")
+            return successful_browser(directory)
+
+        report = check_build(self.build, verify_files)
+        unpack = report["groups"][0]["checks"][0]
+        self.assertEqual(unpack["status"], "passed" if case_sensitive else "issue")
 
     def test_chromium_startup_failure_writes_json_and_returns_two_without_strict_flag(self):
         from playwright.async_api import Error

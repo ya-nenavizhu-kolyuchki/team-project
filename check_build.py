@@ -8,6 +8,7 @@ import stat
 import sys
 import time
 from unicodedata import name as unicode_name
+from urllib.parse import urlsplit
 from zlib import error as ZlibError
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -61,7 +62,7 @@ def inspect_zip(archive, directory):
                     and not re.search(r'[\\:<>|"*?\x00-\x1f]', part)
                     and not WINDOWS_RESERVED.match(part) for part in parts)
         )
-        key = "/".join(parts).casefold()
+        key = "/".join(parts)
         if not safe:
             return {"error": "Недопустимый путь или тип записи ZIP."}
         if key in seen:
@@ -74,8 +75,7 @@ def inspect_zip(archive, directory):
 
     files = {path for info, path in safe_paths.items() if not info.is_dir()}
     directories = {path for info, path in safe_paths.items() if info.is_dir()}
-    file_keys = {path.as_posix().casefold() for path in files}
-    if any(parent.as_posix().casefold() in file_keys
+    if any(parent in files
            for path in files | directories for parent in path.parents):
         return {"error": BAD_ZIP}
 
@@ -147,6 +147,13 @@ def skipped_browser(reason):
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self, _format, *args):
         pass
+
+    def send_head(self):
+        # Match the upload API: only serve explicitly requested files.
+        if urlsplit(self.path).path.endswith("/") or not Path(self.translate_path(self.path)).is_file():
+            self.send_error(404)
+            return None
+        return super().send_head()
 
 
 def check_browser(directory):
