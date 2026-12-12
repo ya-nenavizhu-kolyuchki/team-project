@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "run_id": "demo-with-issues",
+  "build_name": "with-issues.zip",
+  "duration_ms": null,
+  "groups": [
+    {
+      "id": "archive",
+      "checks": [
+        {
+          "id": "archive.structure",
+          "description": "Структура ZIP и наличие index.html",
+          "location": "index.html",
+          "evidence": "index.html расположен в корне. Имена файлов и объём проходят проверку.",
+          "hint": "Исправления не требуются.",
+          "status": "passed",
+          "findings": []
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "checks": [
+        {
+          "id": "resources.requests",
+          "description": "Запросы к ресурсам",
+          "location": "/assets/missing.svg",
+          "evidence": "GET /assets/missing.svg → HTTP 404.",
+          "hint": "Проверьте относительный путь и наличие файла в ZIP.",
+          "status": "issue",
+          "findings": [
+            {
+              "id": "missing-badge",
+              "description": "Браузер не загрузил значок",
+              "location": "/assets/missing.svg",
+              "evidence": "GET /assets/missing.svg → HTTP 404.",
+              "hint": "Укажите путь assets/badge.svg, который есть в архиве."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "javascript",
+      "checks": [
+        {
+          "id": "javascript.runtime",
+          "description": "Необработанные ошибки и отклонения Promise",
+          "location": "index.html",
+          "evidence": "В примере при запуске зафиксирована ошибка JavaScript.",
+          "hint": "Проверьте код по стеку ошибки.",
+          "status": "issue",
+          "findings": [
+            {
+              "id": "counter-init",
+              "description": "Необработанная ошибка JavaScript",
+              "location": "index.html:1",
+              "evidence": "Error: Счётчик игры не инициализирован\n    at index.html:1:173",
+              "hint": "Уберите тестовый throw. В игровом коде проверьте, где создаётся счётчик."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdk",
+      "checks": [
+        {
+          "id": "sdk.ready",
+          "description": "Инициализация SDK и Game Ready",
+          "location": "index.html",
+          "evidence": "Демо-пример не запускает Яндекс SDK и не содержит наблюдения Game Ready.",
+          "hint": "Запустите сборку в поддерживаемом окружении SDK и зафиксируйте события запуска.",
+          "status": "unverified",
+          "findings": []
+        }
+      ]
+    }
+  ]
+}

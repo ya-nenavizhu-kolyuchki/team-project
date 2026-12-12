@@ -1,0 +1,12 @@
+{
+  "name": "yandex-games-build-check-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node build.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --test *.test.mts"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
