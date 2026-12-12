@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && node build.mjs",
+    "build": "tsc && node build.mjs && python3 sdk_examples.py dist/examples",
     "test": "node --disable-warning=ExperimentalWarning --test *.test.mts"
   },
   "devDependencies": {

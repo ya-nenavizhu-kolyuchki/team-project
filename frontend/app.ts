@@ -2,7 +2,7 @@ import {
   compareReports, groupIds, groups, statuses, type ComparedFinding,
   type Finding, type Group, type GroupReport, type Report, type Status,
 } from './report.ts';
-import { runExample, uploadBuild, type Demo, type Progress } from './transport.ts';
+import { demoForFile, runExample, sdkExamples, uploadBuild, type Demo, type Progress } from './transport.ts';
 
 function get<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -25,8 +25,23 @@ const announcement = get('announcement');
 const progress = get('progress');
 const reportSection = get('report');
 const comparison = get('comparison');
-const exampleButtons = document.querySelectorAll<HTMLButtonElement>('[data-example]');
 const isDemo = document.documentElement.dataset.mode !== 'api';
+if (isDemo) {
+  const list = get('sdk-examples');
+  for (const [example, title] of Object.entries(sdkExamples)) {
+    const row = el('li');
+    const open = el('button', title, 'button');
+    open.type = 'button';
+    open.dataset.example = example;
+    const zip = el('a', 'Скачать ZIP');
+    zip.href = `./examples/${example}.zip`;
+    zip.download = '';
+    zip.setAttribute('aria-label', `Скачать ZIP. ${title}`);
+    row.append(open, zip);
+    list.append(row);
+  }
+}
+const exampleButtons = document.querySelectorAll<HTMLButtonElement>('[data-example]');
 const statusNodes = new Map<Group, HTMLElement>();
 let current: Report | undefined;
 let running = false;
@@ -55,12 +70,12 @@ function groupStatus(group: GroupReport): Status {
   return 'passed';
 }
 
-function detailsFor(record: Finding): HTMLElement {
+function detailsFor(record: Finding, includeEvidence = true): HTMLElement {
   const list = el('dl');
   const fields = [
     ['Идентификатор', record.id],
     ['Файл или URL', record.location ?? 'Не указан'],
-    ['Доказательство', record.evidence],
+    ...(includeEvidence ? [['Доказательство', record.evidence]] : []),
     ['Как исправить', record.hint],
   ];
   for (const [label, value] of fields) list.append(el('dt', label), el('dd', value));
@@ -118,7 +133,13 @@ function showReport(report: Report) {
       if (check.status === 'issue' && check.complete === false) {
         label.append(el('span', 'Проверка неполная', 'status unverified'));
       }
-      row.append(label, detailsFor(check));
+      row.append(label);
+      if (id === 'sdk' && check.status === 'unverified') {
+        const note = el('div', '', 'sdk-note');
+        note.append(el('strong', 'Ограничение проверки SDK'), el('p', check.evidence));
+        row.append(note);
+      }
+      row.append(detailsFor(check, !(id === 'sdk' && check.status === 'unverified')));
       for (const finding of check.findings) {
         const card = el('div', '', 'finding');
         card.append(el('strong', finding.description), detailsFor(finding));
@@ -226,9 +247,9 @@ form.addEventListener('submit', event => {
     void start(file.name, update => uploadBuild(file, update));
     return;
   }
-  const example = ['with-issues', 'corrected'].find(item => file.name === `${item}.zip`) as Demo | undefined;
+  const example = demoForFile(file.name);
   if (example === undefined) {
-    showError('В деморежиме загрузите один из двух ZIP-примеров ниже.');
+    showError('В деморежиме загрузите ZIP из списка примеров ниже.');
     return;
   }
   void start(file.name, update => runExample(example, update));

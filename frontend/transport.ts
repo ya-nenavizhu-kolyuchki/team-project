@@ -1,7 +1,20 @@
 import { groupIds, parseReport, type Group, type Report } from './report.ts';
 
 export type Progress = (group: Group, phase: 'running' | 'finished') => void;
-export type Demo = 'with-issues' | 'corrected';
+export const sdkExamples = {
+  'reaction-ok': 'Реакция · исправная версия',
+  'reaction-init-error': 'Реакция · ошибка инициализации',
+  'reaction-late-ready': 'Реакция · поздний Game Ready',
+  'memory-ok': 'Память · исправная версия',
+  'memory-no-ready': 'Память · Game Ready не вызван',
+  'memory-offline-sdk': 'Память · SDK недоступен',
+} as const;
+export type Demo = 'with-issues' | 'corrected' | keyof typeof sdkExamples;
+
+export function demoForFile(filename: string): Demo | undefined {
+  return (['with-issues', 'corrected', ...Object.keys(sdkExamples)] as Demo[])
+    .find(example => `${example}.zip` === filename);
+}
 
 async function readStream(response: Response, progress: Progress): Promise<Report> {
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
