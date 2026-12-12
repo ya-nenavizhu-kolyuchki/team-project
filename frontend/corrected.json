@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "run_id": "demo-corrected",
+  "build_name": "corrected.zip",
+  "duration_ms": null,
+  "groups": [
+    {
+      "id": "archive",
+      "checks": [
+        {
+          "id": "archive.structure",
+          "description": "Структура ZIP и наличие index.html",
+          "location": "index.html",
+          "evidence": "index.html расположен в корне. Имена файлов и объём проходят проверку.",
+          "hint": "Исправления не требуются.",
+          "status": "passed",
+          "findings": []
+        }
+      ]
+    },
+    {
+      "id": "resources",
+      "checks": [
+        {
+          "id": "resources.requests",
+          "description": "Запросы к ресурсам",
+          "location": "/assets/badge.svg",
+          "evidence": "GET /assets/badge.svg → HTTP 200.",
+          "hint": "Исправления не требуются.",
+          "status": "passed",
+          "findings": []
+        }
+      ]
+    },
+    {
+      "id": "javascript",
+      "checks": [
+        {
+          "id": "javascript.runtime",
+          "description": "Необработанные ошибки и отклонения Promise",
+          "location": "index.html",
+          "evidence": "В примере ошибок запуска не зафиксировано.",
+          "hint": "Исправления не требуются.",
+          "status": "passed",
+          "findings": []
+        }
+      ]
+    },
+    {
+      "id": "sdk",
+      "checks": [
+        {
+          "id": "sdk.ready",
+          "description": "Инициализация SDK и Game Ready",
+          "location": "index.html",
+          "evidence": "Демо-пример не запускает Яндекс SDK и не содержит наблюдения Game Ready.",
+          "hint": "Запустите сборку в поддерживаемом окружении SDK и зафиксируйте события запуска.",
+          "status": "unverified",
+          "findings": []
+        }
+      ]
+    }
+  ]
+}
