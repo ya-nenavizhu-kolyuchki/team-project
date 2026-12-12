@@ -139,3 +139,9 @@ test('timeline round-trips with a bounded JPEG and remains optional for legacy r
   finding.timeline.screenshot!.elapsed_ms = 80;
   assert.throws(() => parseReport(report));
 });
+
+test('execution failure is preserved when a CLI report is reopened and exported', () => {
+  const report = example('with-issues');
+  report.execution_error = { code: 'browser_startup', message: 'Не удалось запустить Chromium.' };
+  assert.deepEqual(parseReport(JSON.parse(JSON.stringify(report))).execution_error, report.execution_error);
+});

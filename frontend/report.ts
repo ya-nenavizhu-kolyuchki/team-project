@@ -48,6 +48,7 @@ export interface Report {
   run_id: string;
   build_name: string;
   duration_ms: number | null;
+  execution_error?: { code: string; message: string };
   groups: GroupReport[];
 }
 
@@ -113,8 +114,13 @@ export function parseReport(value: unknown): Report {
           value.duration_ms >= 0)) &&
       Array.isArray(value.groups) && value.groups.length === groupIds.length &&
       value.groups.every(isGroup) && uniqueIds(value.groups)) {
-    const { run_id, build_name, duration_ms, groups } = value;
-    return { schema_version: 1, run_id, build_name, duration_ms, groups };
+    const { run_id, build_name, duration_ms, groups, execution_error } = value;
+    const report: Report = { schema_version: 1, run_id, build_name, duration_ms, groups };
+    if (execution_error === undefined) return report;
+    if (isObject(execution_error) && isText(execution_error.code) && isText(execution_error.message)) {
+      report.execution_error = { code: execution_error.code, message: execution_error.message };
+      return report;
+    }
   }
   throw new Error('Сервер вернул отчёт в неподдерживаемом формате.');
 }

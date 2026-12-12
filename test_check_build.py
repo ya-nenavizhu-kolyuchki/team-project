@@ -1,7 +1,10 @@
 from pathlib import Path
+import json
 import tempfile
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+from uuid import NAMESPACE_URL, uuid5
 from zipfile import ZipFile
 
 from check_build import BROWSER_GROUPS, check_build, main, result, summary
@@ -56,8 +59,37 @@ class BuildCheckTests(unittest.TestCase):
     def test_archive_limit_and_unreadable_input_are_reported(self):
         self.build.write_bytes(b"not a zip")
         report = check_build(self.build, successful_browser)
-        self.assertEqual(report["groups"][0]["checks"][0]["findings"][0]["id"], "invalid-zip")
+        failed = report["groups"][0]["checks"][0]
+        self.assertEqual(failed["id"], "archive.unpack")
+        self.assertEqual(failed["findings"][0]["id"],
+                         f"archive.unpack.{uuid5(NAMESPACE_URL, failed['evidence'])}")
         self.write(["index.html"])
         with patch("check_build.MAX_BYTES", 0):
             report = check_build(self.build, successful_browser)
-        self.assertEqual(report["groups"][0]["checks"][0]["findings"][0]["id"], "size-exceeded")
+        failed = report["groups"][0]["checks"][0]
+        self.assertEqual(failed["evidence"], "Распакованный объём превышает 100 МБ.")
+        self.assertEqual(failed["findings"][0]["id"],
+                         f"archive.unpack.{uuid5(NAMESPACE_URL, failed['evidence'])}")
+
+    def test_archive_names_and_folders_use_integration_api_ids(self):
+        self.write(["index.html", "my file.png", "новая папка/a.png", "новая папка/b.png"])
+        report = check_build(self.build, successful_browser)
+        checks = report["groups"][0]["checks"]
+        self.assertEqual([(c["id"], c["status"]) for c in checks],
+                         [("archive.unpack", "passed"), ("archive.index", "passed"), ("archive.names", "issue")])
+        self.assertEqual([(f["id"], f["location"]) for f in checks[-1]["findings"]],
+                         [("my file.png", "my file.png"), ("новая папка", "новая папка")])
+
+    def test_chromium_startup_failure_writes_json_and_returns_two_without_strict_flag(self):
+        from playwright.async_api import Error
+
+        self.write(["index.html"])
+        output = self.directory / "report.json"
+        driver = SimpleNamespace(chromium=SimpleNamespace(launch=AsyncMock(side_effect=Error("Cannot launch Chromium"))),
+                                 stop=AsyncMock())
+        with patch("browser_check.async_playwright", return_value=SimpleNamespace(start=AsyncMock(return_value=driver))):
+            self.assertEqual(main([str(self.build), "--out", str(output)]), 2)
+        driver.stop.assert_awaited_once()
+        report = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(report["execution_error"]["code"], "browser_startup")
+        self.assertEqual(summary(report), (0, 5))

@@ -142,6 +142,9 @@ function showReport(report: Report) {
   if (partial) summary.append(el('span', `Проверено частично: ${partial}`, 'status unverified'));
 
   reportSection.replaceChildren(header, summary);
+  if (report.execution_error) {
+    reportSection.append(el('p', report.execution_error.message, 'error'));
+  }
   for (const id of groupIds) {
     const group = report.groups.find(item => item.id === id);
     if (!group) continue;
