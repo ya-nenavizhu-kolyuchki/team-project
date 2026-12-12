@@ -1,0 +1,1885 @@
+[
+  {
+    "id": "A01",
+    "archive": "A01-valid.zip",
+    "description": "Контрольная игра",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-A01",
+      "build_name": "A01-valid.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "A02",
+    "archive": "A02-valid-delayed.zip",
+    "description": "Инициализация SDK через 2 секунды",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-A02",
+      "build_name": "A02-valid-delayed.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "B01",
+    "archive": "B01-no-index.zip",
+    "description": "Нет index.html",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-B01",
+      "build_name": "B01-no-index.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.index",
+              "description": "index.html в корне",
+              "location": null,
+              "status": "issue",
+              "evidence": "Нет файла index.html в корне ZIP.",
+              "hint": "Добавьте index.html в корень ZIP с точным регистром имени.",
+              "findings": [
+                {
+                  "id": "index.html",
+                  "description": "index.html в корне",
+                  "location": "index.html",
+                  "evidence": "Нет файла index.html в корне ZIP.",
+                  "hint": "Добавьте index.html в корень ZIP с точным регистром имени."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Подключение SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Инициализация SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "B02",
+    "archive": "B02-nested-index.zip",
+    "description": "Есть только game/index.html",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-B02",
+      "build_name": "B02-nested-index.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.index",
+              "description": "index.html в корне",
+              "location": null,
+              "status": "issue",
+              "evidence": "Нет файла index.html в корне ZIP.",
+              "hint": "Добавьте index.html в корень ZIP с точным регистром имени.",
+              "findings": [
+                {
+                  "id": "index.html",
+                  "description": "index.html в корне",
+                  "location": "index.html",
+                  "evidence": "Нет файла index.html в корне ZIP.",
+                  "hint": "Добавьте index.html в корень ZIP с точным регистром имени."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Подключение SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Инициализация SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "В корне ZIP отсутствует index.html.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "B03",
+    "archive": "B03-spaces.zip",
+    "description": "Пробел в имени файла",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-B03",
+      "build_name": "B03-spaces.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "issue",
+              "evidence": "assets/dino run.png",
+              "hint": "Переименуйте файл без пробелов и кириллицы.",
+              "findings": [
+                {
+                  "id": "invalid-name:assets/dino run.png",
+                  "description": "Недопустимое имя файла",
+                  "location": "assets/dino run.png",
+                  "evidence": "assets/dino run.png",
+                  "hint": "Переименуйте файл без пробелов и кириллицы."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "B04",
+    "archive": "B04-cyrillic.zip",
+    "description": "Кириллица в имени файла",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-B04",
+      "build_name": "B04-cyrillic.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "issue",
+              "evidence": "assets/кактус.png",
+              "hint": "Переименуйте файл без пробелов и кириллицы.",
+              "findings": [
+                {
+                  "id": "invalid-name:assets/кактус.png",
+                  "description": "Недопустимое имя файла",
+                  "location": "assets/кактус.png",
+                  "evidence": "assets/кактус.png",
+                  "hint": "Переименуйте файл без пробелов и кириллицы."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "B05",
+    "archive": "B05-size-limit.zip",
+    "description": "Ровно 100000000 байт",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-B05",
+      "build_name": "B05-size-limit.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "B06",
+    "archive": "B06-size-exceeded.zip",
+    "description": "Ровно 100000001 байт",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-B06",
+      "build_name": "B06-size-exceeded.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "issue",
+              "evidence": "Распакованный объём превышает 100 МБ.",
+              "hint": "Уменьшите суммарный размер файлов.",
+              "findings": [
+                {
+                  "id": "size-exceeded",
+                  "description": "Превышен размер",
+                  "location": null,
+                  "evidence": "Распакованный объём превышает 100 МБ.",
+                  "hint": "Уменьшите суммарный размер файлов."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Архив не допускает запуск игры.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Архив не допускает запуск игры.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Подключение SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Архив не допускает запуск игры.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Инициализация SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Архив не допускает запуск игры.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Архив не допускает запуск игры.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "C01",
+    "archive": "C01-missing-image.zip",
+    "description": "Нет спрайта кактуса",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-C01",
+      "build_name": "C01-missing-image.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "issue",
+              "evidence": "HTTP 404",
+              "hint": "Проверьте путь и наличие файла в ZIP.",
+              "findings": [
+                {
+                  "id": "http-404:assets/cactus.png",
+                  "description": "Ресурс не загружен",
+                  "location": "assets/cactus.png",
+                  "evidence": "HTTP 404",
+                  "hint": "Проверьте путь и наличие файла в ZIP."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "C02",
+    "archive": "C02-missing-css.zip",
+    "description": "Нет дополнительного CSS",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-C02",
+      "build_name": "C02-missing-css.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "issue",
+              "evidence": "HTTP 404",
+              "hint": "Проверьте путь и наличие файла в ZIP.",
+              "findings": [
+                {
+                  "id": "http-404:theme.css",
+                  "description": "Ресурс не загружен",
+                  "location": "theme.css",
+                  "evidence": "HTTP 404",
+                  "hint": "Проверьте путь и наличие файла в ZIP."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "C03",
+    "archive": "C03-missing-config.zip",
+    "description": "Нет конфигурации для fetch",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-C03",
+      "build_name": "C03-missing-config.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "issue",
+              "evidence": "HTTP 404",
+              "hint": "Проверьте путь и наличие файла в ZIP.",
+              "findings": [
+                {
+                  "id": "http-404:config.json",
+                  "description": "Ресурс не загружен",
+                  "location": "config.json",
+                  "evidence": "HTTP 404",
+                  "hint": "Проверьте путь и наличие файла в ZIP."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "D01",
+    "archive": "D01-runtime-error.zip",
+    "description": "Синхронная ошибка",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-D01",
+      "build_name": "D01-runtime-error.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "issue",
+              "evidence": "Dino animation initialization failed",
+              "hint": "Проверьте код по стеку ошибки.",
+              "findings": [
+                {
+                  "id": "dino-init",
+                  "description": "Ошибка JavaScript",
+                  "location": "index.html",
+                  "evidence": "Dino animation initialization failed",
+                  "hint": "Проверьте код по стеку ошибки."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "D02",
+    "archive": "D02-promise-rejection.zip",
+    "description": "Необработанное отклонение Promise",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-D02",
+      "build_name": "D02-promise-rejection.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "issue",
+              "evidence": "Failed to load dinosaur skin",
+              "hint": "Проверьте код по стеку ошибки.",
+              "findings": [
+                {
+                  "id": "skin-rejection",
+                  "description": "Ошибка JavaScript",
+                  "location": "index.html",
+                  "evidence": "Failed to load dinosaur skin",
+                  "hint": "Проверьте код по стеку ошибки."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "D03",
+    "archive": "D03-delayed-error.zip",
+    "description": "Ошибка через 5 секунд",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-D03",
+      "build_name": "D03-delayed-error.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "issue",
+              "evidence": "Cactus generator failed",
+              "hint": "Проверьте код по стеку ошибки.",
+              "findings": [
+                {
+                  "id": "cactus-delay",
+                  "description": "Ошибка JavaScript",
+                  "location": "index.html",
+                  "evidence": "Cactus generator failed",
+                  "hint": "Проверьте код по стеку ошибки."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E01",
+    "archive": "E01-sdk-unavailable.zip",
+    "description": "SDK недоступен локально",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-E01",
+      "build_name": "E01-sdk-unavailable.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "issue",
+              "evidence": "HTTP 404",
+              "hint": "Проверьте путь и наличие файла в ZIP.",
+              "findings": [
+                {
+                  "id": "http-404:/sdk.js",
+                  "description": "Ресурс не загружен",
+                  "location": "/sdk.js",
+                  "evidence": "HTTP 404",
+                  "hint": "Проверьте путь и наличие файла в ZIP."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Подключение SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "SDK недоступен.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Инициализация SDK",
+              "location": null,
+              "status": "unverified",
+              "evidence": "SDK недоступен.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "SDK недоступен.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E02",
+    "archive": "E02-sdk-init-error.zip",
+    "description": "Инициализация отклонена",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-E02",
+      "build_name": "E02-sdk-init-error.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "issue",
+              "evidence": "Demo SDK: init-error",
+              "hint": "Проверьте инициализацию SDK.",
+              "findings": [
+                {
+                  "id": "sdk.init.demo-error",
+                  "description": "Ошибка тестового адаптера",
+                  "location": "index.html",
+                  "evidence": "Demo SDK: init-error",
+                  "hint": "Проверьте инициализацию SDK."
+                }
+              ]
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Вызов LoadingAPI.ready() не зафиксирован.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E03",
+    "archive": "E03-sdk-no-ready.zip",
+    "description": "Инициализация без Game Ready",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-E03",
+      "build_name": "E03-sdk-no-ready.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Вызов LoadingAPI.ready() не зафиксирован.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "E04",
+    "archive": "E04-sdk-wrong-usage.zip",
+    "description": "Вызов ready до завершения init",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-E04",
+      "build_name": "E04-sdk-wrong-usage.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "issue",
+              "evidence": "LoadingAPI",
+              "hint": "Проверьте код по стеку ошибки.",
+              "findings": [
+                {
+                  "id": "premature-ready",
+                  "description": "Ошибка JavaScript",
+                  "location": "js/loader.js",
+                  "evidence": "LoadingAPI",
+                  "hint": "Проверьте код по стеку ошибки."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Вызов LoadingAPI.ready() не зафиксирован.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "F01",
+    "archive": "F01-broken.zip",
+    "description": "Четыре проблемы и отсутствие Game Ready",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-F01",
+      "build_name": "F01-broken.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "issue",
+              "evidence": "assets/кактус.png",
+              "hint": "Переименуйте файл без пробелов и кириллицы.",
+              "findings": [
+                {
+                  "id": "invalid-name:assets/кактус.png",
+                  "description": "Недопустимое имя файла",
+                  "location": "assets/кактус.png",
+                  "evidence": "assets/кактус.png",
+                  "hint": "Переименуйте файл без пробелов и кириллицы."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "issue",
+              "evidence": "HTTP 404",
+              "hint": "Проверьте путь и наличие файла в ZIP.",
+              "findings": [
+                {
+                  "id": "http-404:assets/cactus.png",
+                  "description": "Ресурс не загружен",
+                  "location": "assets/cactus.png",
+                  "evidence": "HTTP 404",
+                  "hint": "Проверьте путь и наличие файла в ZIP."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "issue",
+              "evidence": "Dino animation initialization failed",
+              "hint": "Проверьте код по стеку ошибки.",
+              "findings": [
+                {
+                  "id": "dino-init",
+                  "description": "Ошибка JavaScript",
+                  "location": "index.html",
+                  "evidence": "Dino animation initialization failed",
+                  "hint": "Проверьте код по стеку ошибки."
+                },
+                {
+                  "id": "skin-rejection",
+                  "description": "Ошибка JavaScript",
+                  "location": "index.html",
+                  "evidence": "Failed to load dinosaur skin",
+                  "hint": "Проверьте код по стеку ошибки."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "unverified",
+              "evidence": "Вызов LoadingAPI.ready() не зафиксирован.",
+              "hint": "Повторите проверку после устранения причины.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "F02",
+    "archive": "F02-fixed.zip",
+    "description": "Исправленная версия F01",
+    "expected": {
+      "schema_version": 1,
+      "run_id": "expected-F02",
+      "build_name": "F02-fixed.zip",
+      "duration_ms": null,
+      "groups": [
+        {
+          "id": "archive",
+          "checks": [
+            {
+              "id": "archive.structure",
+              "description": "Структура ZIP и размер",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "resources",
+          "checks": [
+            {
+              "id": "resources.requests",
+              "description": "Загрузка ресурсов",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "javascript",
+          "checks": [
+            {
+              "id": "javascript.runtime",
+              "description": "Ошибки JS и Promise",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        },
+        {
+          "id": "sdk",
+          "checks": [
+            {
+              "id": "sdk.connection",
+              "description": "Тестовый адаптер. Подключение SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.init",
+              "description": "Тестовый адаптер. Инициализация SDK",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            },
+            {
+              "id": "sdk.ready",
+              "description": "Тестовый адаптер. Game Ready",
+              "location": null,
+              "status": "passed",
+              "evidence": "Проверка пройдена.",
+              "hint": "Исправления не требуются.",
+              "findings": []
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

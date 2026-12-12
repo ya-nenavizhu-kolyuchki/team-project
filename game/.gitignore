@@ -1,0 +1,5 @@
+node_modules/
+js/
+builds/
+reports/
+__pycache__/

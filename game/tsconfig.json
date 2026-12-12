@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "none",
+    "strict": true,
+    "noEmitOnError": true,
+    "outDir": "js",
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["src"]
+}

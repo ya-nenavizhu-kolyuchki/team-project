@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Я ненавижу колючки!</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <canvas aria-label="Я ненавижу колючки! Пробел или нажатие для старта и прыжка."></canvas>
+  <button id="sound" aria-label="Звук" aria-pressed="true" type="button">
+    <svg viewBox="0 0 18 16" fill="currentColor" aria-hidden="true">
+      <path d="M1 5h3V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H1Z"/>
+      <path class="on" d="M10 5h2v1h1v4h-1v1h-2V9h1V7h-1ZM13 2h2v2h1v2h1v4h-1v2h-1v2h-2v-3h1V5h-1Z"/>
+      <path class="off" d="M10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2Z"/>
+    </svg>
+  </button>
+  <script>const sdkConfig = { initDelay: 200, callReady: true };</script>
+  <script src="js/events.js"></script>
+  <script src="js/sdk-mock.js" onload="record('sdk_loaded')" onerror="record('sdk_unavailable')"></script>
+  <script src="js/loader.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

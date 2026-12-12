@@ -1,0 +1,10 @@
+{
+  "name": "dino-test-suite",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "python3 generate.py",
+    "start": "tsc && python3 -m http.server 8000 --bind 127.0.0.1"
+  },
+  "devDependencies": { "typescript": "5.9.3" }
+}
