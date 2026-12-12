@@ -146,6 +146,10 @@ export function compareReports(previous: Report, current: Report) {
       for (const [family, oldFindings] of javascriptFamilies(check.findings)) {
         const newFindings = currentFamilies.get(family);
         if (!newFindings || Math.max(oldFindings.length, newFindings.length) < 2) continue;
+        const newIds = new Set(newFindings.map(({ id }) => id));
+        if (oldFindings.length === newIds.size && oldFindings.every(({ id }) => newIds.has(id))) {
+          continue;
+        }
         ambiguous.push({ previous: oldFindings, current: newFindings });
         for (const finding of [...oldFindings, ...newFindings]) ids.add(finding.id);
       }

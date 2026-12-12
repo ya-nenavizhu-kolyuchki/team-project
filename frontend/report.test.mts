@@ -68,6 +68,24 @@ test('partial issue checks preserve findings without confirming absent findings 
   assert.deepEqual(compareReports(before, after).resolved.map(({ finding }) => finding.id), ['second-error']);
 });
 
+test('identical JS occurrence IDs recur even when report order changes', () => {
+  const before = example('with-issues');
+  const check = before.groups[2].checks[0];
+  const ids = ['js_error.6f05ffbd8469b85e.1', 'js_error.6f05ffbd8469b85e.2'];
+  check.findings = ids.map(id => ({ ...check.findings[0], id }));
+  const reordered = structuredClone(before);
+  reordered.groups[2].checks[0].findings.reverse();
+  for (const after of [structuredClone(before), reordered]) {
+    const diff = compareReports(before, after);
+    assert.deepEqual(diff.ambiguous, []);
+    assert.equal(diff.added.length + diff.resolved.length, 0);
+    assert.deepEqual(
+      diff.recurring.filter(({ group }) => group === 'javascript').map(({ finding }) => finding.id).sort(),
+      ids,
+    );
+  }
+});
+
 test('shifted occurrence numbers do not identify which identical JS error disappeared', () => {
   const before = example('with-issues');
   const after = structuredClone(before);
