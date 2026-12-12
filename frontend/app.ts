@@ -1,3 +1,5 @@
+import { openHistory, previousVersion, readProjects, readRuns, save, totals,
+  type Project, type Run } from './history.ts';
 import {
   compareReports, groupIds, groups, parseReport, statuses, type ComparedFinding,
   type Finding, type Group, type GroupReport, type Report, type Status,
@@ -44,7 +46,6 @@ if (isDemo) {
 }
 const exampleButtons = document.querySelectorAll<HTMLButtonElement>('[data-example]');
 const statusNodes = new Map<Group, HTMLElement>();
-let current: Report | undefined;
 let running = false;
 
 get('mode').textContent = isDemo ? 'Демо · сохранённые отчёты' : 'Локальная проверка';
@@ -188,7 +189,7 @@ function showComparison(previous: Report, report: Report) {
     el('p', `${previous.build_name} → ${report.build_name}`, 'meta'),
   );
   const categories: [string, ComparedFinding[], string, boolean?][] = [
-    ['Исправлено', diff.resolved, 'passed'],
+    ['Исправлено', diff.resolved, 'passed', true],
     ['Появилось', diff.added, 'issue', true],
     ['Не удалось перепроверить', diff.noLongerVerified, 'unverified'],
     ['Осталось', diff.recurring, 'issue'],
@@ -208,7 +209,8 @@ function showComparison(previous: Report, report: Report) {
       const item = el('li', `${groups[group]} · ${finding.description}${place}`);
       if (showEvidence) {
         const evidence = evidenceFor(finding);
-        evidence.querySelector('summary')!.textContent = 'Показать доказательство';
+        evidence.querySelector('summary')!.textContent = rows === diff.resolved
+          ? 'Как проявлялась ошибка раньше' : 'Показать доказательство';
         item.append(evidence);
       }
       list.append(item);
@@ -231,6 +233,10 @@ function showComparison(previous: Report, report: Report) {
 
 function setRunning(value: boolean) {
   running = value;
+  project.disabled = createProject.disabled = cancelProject.disabled = projectName.disabled = value;
+  projectForm.querySelector('button')!.disabled = value;
+  baseline.disabled = value;
+  versions.querySelectorAll('button').forEach(button => { button.disabled = value; });
   input.disabled = value;
   reportInput.disabled = value;
   submit.disabled = value || !input.files?.length;
@@ -242,19 +248,190 @@ function showError(message: string) {
   error.hidden = false;
 }
 
-function acceptReport(report: Report) {
+const project = get<HTMLSelectElement>('project');
+const projectForm = get<HTMLFormElement>('project-form');
+const projectName = get<HTMLInputElement>('project-name');
+const createProject = get<HTMLButtonElement>('create-project');
+const cancelProject = get<HTMLButtonElement>('cancel-project');
+const baseline = get<HTMLSelectElement>('baseline');
+const versions = get('versions');
+const historyPanel = get('history');
+const workspace = get('workspace');
+const dateFormat = new Intl.DateTimeFormat('ru', { dateStyle: 'short', timeStyle: 'short' });
+let db: IDBDatabase | undefined;
+const session = new Map<string, Run[]>();
+let rows: Run[] = [];
+let selected = 0;
+
+function temporaryHistory() {
+  const warning = get('storage-warning');
+  warning.textContent = 'Хранилище недоступно. Новые отчёты доступны до перезагрузки. Скачайте нужные JSON.';
+  warning.hidden = false;
+}
+
+function editingProject(editing: boolean) {
+  projectForm.hidden = !editing;
+  get('project-controls').hidden = editing;
+  cancelProject.hidden = !project.length;
+  workspace.hidden = editing;
+  historyPanel.hidden = editing || !rows.length;
+  reportSection.hidden = editing || !rows.length;
+  comparison.hidden = editing || !rows.length || !baseline.value;
+  error.hidden = true;
+  if (editing) projectName.focus();
+}
+
+function version(index: number) {
+  return 'v' + (rows.length - index);
+}
+
+function compareSelected() {
+  comparison.hidden = true;
+  if (!baseline.value) return;
+  const from = Number(baseline.value);
+  showComparison(rows[from].report, rows[selected].report);
+  get('comparison-title').textContent = 'Что изменилось · ' + version(from) + ' → ' + version(selected);
+}
+
+function selectVersion(index: number) {
+  selected = index;
+  const report = rows[index].report;
   showReport(report);
-  if (current) showComparison(current, report);
-  if (report.execution_error) {
-    if (current) {
-      comparison.append(el('p', 'После сбоя предыдущая сборка сохранена как база для следующего сравнения.', 'meta'));
-    }
-    announcement.textContent = report.execution_error.message;
+  get('report-title').textContent = 'Отчёт · ' + version(index);
+  versions.querySelectorAll('button').forEach((button, i) => {
+    button.setAttribute('aria-pressed', String(i === index));
+  });
+  baseline.replaceChildren(new Option('Без сравнения', ''));
+  if (!report.execution_error) {
+    rows.forEach((row, i) => {
+      if (i > index && !row.report.execution_error) {
+        baseline.add(new Option(version(i) + ' · ' + row.report.build_name, String(i)));
+      }
+    });
+  }
+  get('compare-controls').hidden = baseline.length === 1;
+  get('baseline-label').textContent = 'Сравнить ' + version(index) + ' с';
+  const previous = previousVersion(rows, index);
+  baseline.value = previous >= 0 && !report.execution_error ? String(previous) : '';
+  compareSelected();
+  announcement.textContent = report.execution_error?.message ?? 'Открыт отчёт ' + version(index) + ' · ' + report.build_name;
+}
+
+function renderHistory() {
+  historyPanel.hidden = !rows.length;
+  reportSection.hidden = comparison.hidden = true;
+  get('history-title').textContent = project.selectedOptions[0].text + ' · История проверок';
+  versions.replaceChildren();
+  historyPanel.querySelector('.history-scroll')!.scrollTop = 0;
+  get('upload-title').textContent = rows.length ? 'Новая версия · v' + (rows.length + 1) : 'Первая сборка';
+  if (!rows.length) {
+    for (const id of groupIds) showGroup(id, 'Ожидает запуска');
     return;
   }
-  current = report;
-  announcement.textContent = `Отчёт для ${report.build_name} готов.`;
+  rows.forEach(({ report, source, savedAt }, i) => {
+    const row = el('tr');
+    const cell = el('td');
+    const button = el('button', version(i), 'version');
+    button.setAttribute('aria-label', 'Открыть ' + version(i) + ' · ' + report.build_name);
+    button.onclick = () => selectVersion(i);
+    cell.append(button);
+    const file = el('td', report.build_name);
+    file.append(el('small', source, 'meta'));
+    const { issues, incomplete } = totals(report);
+    const previous = previousVersion(rows, i);
+    const diff = previous < 0 || report.execution_error ? null : compareReports(rows[previous].report, report);
+    const status = el('td');
+    const label = report.execution_error ? 'Сбой запуска' : incomplete ? 'Частично' :
+      issues ? 'Есть проблемы' : 'Пройдено';
+    status.append(el('span', label, 'status ' + (report.execution_error || incomplete ? 'unverified' : issues ? 'issue' : 'passed')));
+    row.append(cell, file, el('td', dateFormat.format(savedAt)), el('td', report.execution_error && !issues ? '—' : String(issues)),
+      el('td', diff ? String(diff.resolved.length) : '—'),
+      el('td', diff ? String(diff.added.length) : '—'), status);
+    versions.append(row);
+  });
+  selectVersion(0);
 }
+
+async function switchProject() {
+  setRunning(true);
+  error.hidden = true;
+  input.value = reportInput.value = '';
+  get('file-name').textContent = 'Файл ещё не выбран';
+  const id = project.value;
+  try {
+    rows = session.get(id) ?? (db ? await readRuns(db, id) : []);
+    session.set(id, rows);
+    try { localStorage.setItem('last-game-project', id); } catch { /* Optional preference */ }
+    editingProject(false);
+    renderHistory();
+  } catch {
+    workspace.hidden = historyPanel.hidden = reportSection.hidden = comparison.hidden = true;
+    showError('Не удалось открыть историю проекта. Попробуйте выбрать проект ещё раз.');
+  } finally {
+    setRunning(false);
+  }
+}
+
+async function persist(item: Project | Run) {
+  if (!db) return;
+  try { await save(db, item); }
+  catch { temporaryHistory(); }
+}
+
+project.onchange = switchProject;
+baseline.onchange = compareSelected;
+createProject.onclick = () => editingProject(true);
+cancelProject.onclick = () => editingProject(false);
+projectName.oninput = () => projectName.setCustomValidity('');
+projectForm.onsubmit = async event => {
+  event.preventDefault();
+  if (running) return;
+  const name = projectName.value.trim();
+  const id = name.normalize().toLocaleLowerCase('ru');
+  if (!id || Array.from(project.options).some(option => option.value === id)) {
+    projectName.setCustomValidity(id ? 'Такой проект уже есть' : 'Введите название игры');
+    projectName.reportValidity();
+    return;
+  }
+  setRunning(true);
+  await persist({ name, id });
+  project.add(new Option(name, id, false, true));
+  projectName.value = '';
+  session.set(id, []);
+  await switchProject();
+};
+
+async function initialize() {
+  setRunning(true);
+  try {
+    db = await openHistory();
+    for (const item of await readProjects(db)) project.add(new Option(item.name, item.id));
+  } catch {
+    db = undefined;
+    temporaryHistory();
+  }
+  if (project.length) {
+    try {
+      const last = localStorage.getItem('last-game-project');
+      if (last && Array.from(project.options).some(option => option.value === last)) project.value = last;
+    } catch { /* Optional preference */ }
+    await switchProject();
+  } else {
+    setRunning(false);
+  }
+}
+
+async function acceptReport(report: Report, source: Run['source']) {
+  const run = { project: project.value, savedAt: Date.now(), source, report };
+  rows.unshift(run);
+  await persist(run);
+  input.value = '';
+  get('file-name').textContent = 'Файл ещё не выбран';
+  renderHistory();
+  historyPanel.scrollIntoView({ block: 'start' });
+}
+
+void initialize();
 
 reportInput.addEventListener('change', async () => {
   const file = reportInput.files?.[0];
@@ -263,7 +440,7 @@ reportInput.addEventListener('change', async () => {
   setRunning(true);
   try {
     if (file.size > 10 * 1024 * 1024) throw new Error('Лимит файла — 10 МБ.');
-    acceptReport(parseReport(JSON.parse(await file.text())));
+    await acceptReport(parseReport(JSON.parse(await file.text())), 'JSON');
   } catch (reason) {
     const message = reason instanceof SyntaxError ? 'Файл не содержит корректный JSON.' :
       reason instanceof Error ? reason.message : '';
@@ -285,7 +462,7 @@ async function start(name: string, request: (progress: Progress) => Promise<Repo
       showGroup(group, phase === 'running' ? 'Проверяем' : 'Завершено',
         phase === 'running' ? 'running' : '');
     });
-    acceptReport(report);
+    await acceptReport(report, isDemo ? 'Демо' : 'ZIP');
   } catch (reason) {
     for (const id of groupIds) showGroup(id, 'Отчёт не получен', 'unverified');
     const message = reason instanceof Error ? reason.message : 'Неизвестная ошибка.';
