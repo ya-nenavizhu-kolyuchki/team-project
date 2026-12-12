@@ -9,13 +9,15 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from browser_check import run_browser
 from flask import Flask, abort, request, send_from_directory
 from werkzeug.serving import make_server
 from werkzeug.exceptions import RequestEntityTooLarge
 
 MAX_UPLOAD = 110_000_000
 app = Flask(__name__)
-app.config.update(MAX_CONTENT_LENGTH=MAX_UPLOAD + 64_000, MAX_FORM_PARTS=1)
+app.config.update(MAX_CONTENT_LENGTH=MAX_UPLOAD + 64_000, MAX_FORM_PARTS=1,
+                  BROWSER_RUNNER=run_browser, BROWSER_TIMEOUT_SECONDS=25)
 active = threading.BoundedSemaphore(1)
 
 
@@ -121,7 +123,7 @@ def process_upload():
         if result.get("has_index") and runner is not None:
             try:
                 with serve_build(directory) as url:
-                    browser_groups = runner(url, app.config.get("BROWSER_TIMEOUT_SECONDS", 20))
+                    browser_groups = runner(url, app.config["BROWSER_TIMEOUT_SECONDS"])
                     observed = {group["id"]: group for group in browser_groups}
                 reason = "Браузерная проверка не вернула результат группы."
             except TimeoutError:
