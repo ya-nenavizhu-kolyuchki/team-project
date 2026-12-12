@@ -5,10 +5,12 @@ import sys
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from flask import Flask, abort, request
+from flask import Flask, abort, request, send_from_directory
+from werkzeug.serving import make_server
 from werkzeug.exceptions import RequestEntityTooLarge
 
 MAX_UPLOAD = 110_000_000
@@ -20,6 +22,32 @@ active = threading.BoundedSemaphore(1)
 def check(check_id, status, evidence, hint, findings=None):
     return dict(id=check_id, description=check_id, location=None, status=status,
                 evidence=evidence, hint=hint, findings=findings or [])
+
+
+@contextmanager
+def serve_build(directory):
+    static = Flask("game_build", static_folder=None)
+
+    @static.get("/<path:asset>")
+    def serve_asset(asset):
+        return send_from_directory(directory, asset)
+
+    server = make_server("127.0.0.1", 0, static)
+    thread = threading.Thread(target=server.serve_forever)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/index.html"
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
+
+
+@app.get("/")
+@app.get("/<path:asset>")
+def frontend(asset="index.html"):
+    dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    return send_from_directory(dist, asset)
 
 
 @app.post("/api/checks")
@@ -67,10 +95,45 @@ def process_upload():
             verdict = check(ident, "unverified", result["incomplete"], "Повторите проверку.")
         else:
             verdict = check(ident, "passed", f"Распаковано {result['size']} байт.", "Исправления не требуются.")
-        groups = [dict(id="archive", checks=[verdict])]
+        archive_checks = [verdict]
+        if "has_index" in result:
+            for ident, description, paths, hint in (
+                ("archive.index", "index.html в корне", [] if result["has_index"] else ["index.html"],
+                 "Добавьте index.html в корень ZIP с точным регистром имени."),
+                ("archive.names", "Имена файлов и папок", result["invalid_names"],
+                 "Уберите пробелы и кириллицу из имени и обновите ссылки в игре."),
+            ):
+                findings = [dict(id=path, description=description, location=path,
+                                 evidence=f"Нет файла {path} в корне ZIP." if ident == "archive.index"
+                                 else f"В имени есть пробел или кириллица: {path}", hint=hint)
+                            for path in paths]
+                entry = check(ident, "issue" if findings else "passed",
+                              findings[0]["evidence"] if findings else "Проверка пройдена.",
+                              hint if findings else "Исправления не требуются.", findings)
+                entry["description"] = description
+                archive_checks.append(entry)
+        groups = [dict(id="archive", checks=archive_checks)]
         reason = "Браузерная проверка ещё не подключена." if verdict["status"] == "passed" else verdict["evidence"]
+        if result.get("has_index") is False:
+            reason = "В корне ZIP отсутствует index.html."
+        observed = {}
+        runner = app.config.get("BROWSER_RUNNER")
+        if result.get("has_index") and runner is not None:
+            try:
+                with serve_build(directory) as url:
+                    browser_groups = runner(url, app.config.get("BROWSER_TIMEOUT_SECONDS", 20))
+                    observed = {group["id"]: group for group in browser_groups}
+                reason = "Браузерная проверка не вернула результат группы."
+            except TimeoutError:
+                reason = "Истёк таймаут браузерной проверки."
+            except Exception:
+                app.logger.exception("Ошибка браузерной проверки")
+                reason = "Браузерная проверка прервана."
         for group, ids in (("resources", ["resources.requests"]), ("javascript", ["javascript.runtime"]),
                            ("sdk", ["sdk.connection", "sdk.init", "sdk.ready"])):
+            if group in observed:
+                groups.append(observed[group])
+                continue
             groups.append(dict(id=group, checks=[
                 check(i, "unverified", reason, "Повторите после устранения причины.") for i in ids]))
         return dict(schema_version=1, run_id=uuid.uuid4().hex, build_name=build.filename,

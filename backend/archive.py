@@ -2,6 +2,7 @@
 import json
 import stat
 import sys
+import unicodedata
 import zipfile
 import zlib
 from pathlib import Path, PureWindowsPath
@@ -35,6 +36,8 @@ class ArchiveReader:
 
 def extract(source, directory):
     total = 0
+    invalid_names = set()
+    has_index = False
     with source.open("rb") as stream, zipfile.ZipFile(ArchiveReader(stream)) as archive:
         entries = archive.infolist()
         if len(entries) > MAX_ENTRIES:
@@ -49,6 +52,11 @@ def extract(source, directory):
                     or "\\" in name or "\x00" in name or PureWindowsPath(name).drive
                     or kind not in (0, stat.S_IFDIR, stat.S_IFREG)):
                 raise InvalidBuild("Недопустимый путь или тип записи ZIP.")
+            if name == "index.html" and not item.is_dir():
+                has_index = True
+            for depth, part in enumerate(parts, 1):
+                if " " in part or any("CYRILLIC" in unicodedata.name(ch, "") for ch in part):
+                    invalid_names.add("/".join(parts[:depth]))
             target = directory.joinpath(*parts)
             if item.is_dir():
                 target.mkdir(parents=True, exist_ok=True)
@@ -63,12 +71,12 @@ def extract(source, directory):
                     if total > MAX_BYTES:
                         raise InvalidBuild("Распакованный объём превышает 100 МБ.")
                     dst.write(data)
-    return total
+    return {"size": total, "has_index": has_index, "invalid_names": sorted(invalid_names)}
 
 
 if __name__ == "__main__":
     try:
-        result = {"size": extract(Path(sys.argv[1]), Path(sys.argv[2]))}
+        result = extract(Path(sys.argv[1]), Path(sys.argv[2]))
     except InvalidBuild as error:
         result = {"error": str(error)}
     except (zipfile.BadZipFile, RuntimeError, EOFError, ValueError, zlib.error,
