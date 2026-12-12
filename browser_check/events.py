@@ -127,7 +127,10 @@ class Events:
         promise = "in promise" in text
         kind = "unhandled_rejection" if promise else "js_error"
         raw = exc.get("description") or str(exc.get("value", text))
-        message, _, stack = raw.partition("\n    at ")
+        # V8 appends stack frames to description. Keep them out of the ID.
+        first_frame = re.search(r"\r?\n[ \t]*at[ \t]+", raw)
+        message = raw[:first_frame.start()] if first_frame else raw
+        stack = raw[first_frame.start():].lstrip("\r\n") if first_frame else ""
         message = self.clip("javascript", message)
         frames = details.get("stackTrace", {}).get("callFrames", [])
         top = frames[0] if frames else {}
@@ -136,10 +139,10 @@ class Events:
         column = top.get("columnNumber", details.get("columnNumber", -1)) + 1
         if not stack:
             stack = "\n".join(f"{f['functionName']} {f['url']}:{f['lineNumber']+1}:{f['columnNumber']+1}"
-                              for f in frames[:32])
+                              for f in frames)
         stack = self.clip("javascript", stack, MAX_STACK)
         position = f"{line}:{column}" if line else "позиция неизвестна"
-        self.add("javascript", kind, url, f"{position}|{message}",
+        self.add("javascript", kind, url, message,
                  "Необработанное отклонение Promise" if promise else "Необработанная ошибка JavaScript",
                  f"{position} | {message}\n{stack}",
                  "Обработайте отклонение через catch или try/await." if promise
@@ -153,13 +156,15 @@ class Events:
             notes.append("Достигнут лимит событий или длины текста. Данные неполные.")
         if resources:
             notes.extend(self.blocked)
+        complete = not notes
         status = "issue" if findings else "unverified" if notes else "passed"
         if findings:
             notes.insert(0, f"Подтверждено проблем: {len(findings)}.")
         check = dict(
             id="resources.requests" if resources else "javascript.runtime",
             description="Загрузка ресурсов" if resources else "Ошибки JavaScript и Promise",
-            status=status, location=None, evidence="\n".join(notes) or "За время наблюдения ошибок нет.",
+            status=status, complete=complete, location=None,
+            evidence="\n".join(notes) or "За время наблюдения ошибок нет.",
             hint=(findings[0]["hint"] if findings else "Повторите проверку с доступными локальными ресурсами."
                   if notes else "Исправления не требуются."), findings=findings,
         )
