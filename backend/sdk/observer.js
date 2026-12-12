@@ -1,56 +1,115 @@
 (() => {
-  // Install before game scripts. Keep a bounded snapshot per document.
   if (window.__sdkSnapshot) return;
-  const state = { connected: false, demo: false, init: "unknown", ready: false };
-  window.__sdkSnapshot = () => ({ ...state });
+  const now = performance.now.bind(performance);
+  const started = now();
+  const state = {
+    connected: false, demo: false, init: "unknown", ready: false,
+    initCalls: 0, readyCalls: 0, pending: 0, dropped: 0,
+  };
+  const events = [];
+  const wrappers = new WeakSet();
+  const resolvedTimes = new WeakMap();
 
-  function watchReady(sdk) {
-    const api = sdk?.features?.LoadingAPI;
-    const ready = api?.ready;
-    if (typeof ready !== "function") return;
-    api.ready = function (...args) {
-      const result = Reflect.apply(ready, this, args);
-      state.ready = true;
-      return result;
-    };
+  // Keep the first four events and the most recent twelve per document.
+  function record(group, label, time = now()) {
+    if (events.length === 16) {
+      events.splice(4, 1);
+      state.dropped++;
+    }
+    events.push({ group, text: Math.round(time) + " мс — " + label });
   }
 
-  function failed(error) {
-    state.init = "failed";
-    state.error = "Ошибка YaGames.init()";
-    try {
-      state.error = String(error).slice(0, 500);
-      state.demoError = state.demo && error?.code === "DEMO_INIT_ERROR";
-    } catch { /* The rejection reason need not be a string. */ }
-    throw error;
+  window.__sdkSnapshot = () => ({
+    ...state,
+    observedMs: Math.round(now() - started),
+    events: events.map(event => ({ ...event })),
+  });
+
+  function watchReady(sdk, resolvedAt) {
+    const api = sdk?.features?.LoadingAPI;
+    const ready = api?.ready;
+    if (typeof ready === "function") resolvedTimes.set(api, resolvedAt);
+    if (typeof ready !== "function" || wrappers.has(ready)) return;
+    function observedReady(...args) {
+      const time = now();
+      const call = ++state.readyCalls;
+      const label = "ready №" + call;
+      const delay = Math.round(time - resolvedTimes.get(api));
+      record("ready", label + " (через " + delay + " мс после init)", time);
+      try {
+        const result = Reflect.apply(ready, this, args);
+        state.ready = true;
+        return result;
+      } catch (error) {
+        record("ready", label + " выбросил исключение");
+        throw error;
+      }
+    }
+    wrappers.add(observedReady);
+    api.ready = observedReady;
   }
 
   function watchInit(games) {
     const init = games?.init;
-    if (typeof init !== "function") return;
+    if (typeof init !== "function" || wrappers.has(init)) return;
+    const demo = games.__localDemo === true;
     state.connected = true;
-    state.demo = games.__localDemo === true;
-    games.init = function (...args) {
-      state.init = "pending";
-      state.ready = false;
-      delete state.error;
-      delete state.demoError;
+    state.demo ||= demo;
+    record("connection", "обнаружен YaGames.init");
+
+    function observedInit(...args) {
+      const label = "init №" + (++state.initCalls);
+      record("init", label + " вызван");
+      state.pending++;
+      if (state.init !== "resolved") state.init = "pending";
+
+      function failed(error) {
+        state.pending--;
+        let message = "Ошибка YaGames.init()";
+        let demoError = false;
+        try {
+          message = String(error).slice(0, 200);
+          if (demo && error?.code === "DEMO_INIT_ERROR") demoError = true;
+        } catch { /* A rejection reason may not be printable. */ }
+        record("init", label + " отклонён — " + message);
+        if (state.init !== "resolved") {
+          state.init = "failed";
+          state.error = message;
+          state.demoError = demoError;
+        }
+        throw error;
+      }
+
       let result;
       try {
         result = Reflect.apply(init, this, args);
       } catch (error) {
         return failed(error);
       }
-      if (typeof result?.then !== "function") return result;
-      // Return the chain so the game still receives rejections.
+      if (typeof result?.then !== "function") {
+        state.pending--;
+        record("init", label + " не вернул Promise");
+        if (state.init !== "resolved") state.init = "unknown";
+        return result;
+      }
       return result.then(sdk => {
-        if (sdk) {
+        state.pending--;
+        if (sdk && typeof sdk === "object") {
+          const time = now();
+          record("init", label + " завершён успешно", time);
           state.init = "resolved";
-          try { watchReady(sdk); } catch { /* SDK may be read-only. */ }
+          delete state.error;
+          delete state.demoError;
+          try { watchReady(sdk, time); } catch { /* SDK may be read-only. */ }
+        } else {
+          record("init", label + " завершён без объекта SDK");
+          if (state.init !== "resolved") state.init = "unknown";
         }
         return sdk;
       }, failed);
-    };
+    }
+    wrappers.add(observedInit);
+    games.init = observedInit;
   }
 
   // Observe assignment synchronously, including init() in the same script.
