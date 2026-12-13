@@ -1,5 +1,5 @@
 import {
-  compareReports, groupIds, groups, statuses, type ComparedFinding,
+  compareReports, groupIds, groups, parseReport, statuses, type ComparedFinding,
   type Finding, type Group, type GroupReport, type Report, type Status,
 } from './report.ts';
 import { demoForFile, runExample, sdkExamples, uploadBuild, type Demo, type Progress } from './transport.ts';
@@ -19,6 +19,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 const form = get<HTMLFormElement>('upload-form');
 const input = get<HTMLInputElement>('build');
+const reportInput = get<HTMLInputElement>('report-file');
 const submit = get<HTMLButtonElement>('submit');
 const error = get('error');
 const announcement = get('announcement');
@@ -75,11 +76,34 @@ function detailsFor(record: Finding, includeEvidence = true): HTMLElement {
   const fields = [
     ['Идентификатор', record.id],
     ['Файл или URL', record.location ?? 'Не указан'],
+    ...(record.timeline ? [
+      ['Этап', record.timeline.action],
+      ['Время сбоя', `+${record.timeline.elapsed_ms} мс от начала запуска`],
+    ] : []),
     ...(includeEvidence ? [['Доказательство', record.evidence]] : []),
     ['Как исправить', record.hint],
   ];
   for (const [label, value] of fields) list.append(el('dt', label), el('dd', value));
   return list;
+}
+
+function evidenceFor(finding: Finding): HTMLElement {
+  const details = el('details', '', 'finding-evidence');
+  details.append(el('summary', 'Доказательство'), detailsFor(finding));
+  const timeline = finding.timeline;
+  const screenshot = timeline?.screenshot;
+  if (timeline && screenshot) {
+    const frame = el('figure');
+    const picture = el('img');
+    picture.src = `data:image/jpeg;base64,${screenshot.data}`;
+    picture.alt = 'Экран игры после обнаружения сбоя';
+    picture.loading = 'lazy';
+    frame.append(picture, el('figcaption', `Кадр снят через ${screenshot.elapsed_ms - timeline.elapsed_ms} мс после обнаружения сбоя.`));
+    details.append(frame);
+  } else if (timeline) {
+    details.append(el('p', 'Скриншот недоступен.', 'meta'));
+  }
+  return details;
 }
 
 function downloadReport(report: Report) {
@@ -118,6 +142,9 @@ function showReport(report: Report) {
   if (partial) summary.append(el('span', `Проверено частично: ${partial}`, 'status unverified'));
 
   reportSection.replaceChildren(header, summary);
+  if (report.execution_error) {
+    reportSection.append(el('p', report.execution_error.message, 'error'));
+  }
   for (const id of groupIds) {
     const group = report.groups.find(item => item.id === id);
     if (!group) continue;
@@ -142,7 +169,7 @@ function showReport(report: Report) {
       row.append(detailsFor(check, !(id === 'sdk' && check.status === 'unverified')));
       for (const finding of check.findings) {
         const card = el('div', '', 'finding');
-        card.append(el('strong', finding.description), detailsFor(finding));
+        card.append(el('strong', finding.description), evidenceFor(finding));
         row.append(card);
       }
       section.append(row);
@@ -160,22 +187,31 @@ function showComparison(previous: Report, report: Report) {
     heading,
     el('p', `${previous.build_name} → ${report.build_name}`, 'meta'),
   );
-  const categories: [string, ComparedFinding[], string][] = [
+  const categories: [string, ComparedFinding[], string, boolean?][] = [
     ['Исправлено', diff.resolved, 'passed'],
-    ['Появилось', diff.added, 'issue'],
-    ['Осталось', diff.recurring, 'issue'],
+    ['Появилось', diff.added, 'issue', true],
     ['Не удалось перепроверить', diff.noLongerVerified, 'unverified'],
-    ['Найдено без полной предыдущей проверки', diff.newWithoutBaseline, 'unverified'],
+    ['Осталось', diff.recurring, 'issue'],
+    ['Найдено без полной предыдущей проверки', diff.newWithoutBaseline, 'unverified', true],
   ];
+  const highlights = el('div', '', 'summary');
   for (const [title, rows, style] of categories) {
-    const subtitle = el('h3');
-    subtitle.append(el('span', `${title} · ${rows.length}`, `status ${style}`));
-    comparison.append(subtitle);
+    highlights.append(el('span', `${title} · ${rows.length}`, `status ${style}`));
+  }
+  comparison.append(highlights);
+  for (const [title, rows, , showEvidence] of categories) {
     if (rows.length === 0) continue;
+    comparison.append(el('h3', title));
     const list = el('ul');
     for (const { group, finding } of rows) {
       const place = finding.location ? ` (${finding.location})` : '';
-      list.append(el('li', `${groups[group]} · ${finding.description}${place}`));
+      const item = el('li', `${groups[group]} · ${finding.description}${place}`);
+      if (showEvidence) {
+        const evidence = evidenceFor(finding);
+        evidence.querySelector('summary')!.textContent = 'Показать доказательство';
+        item.append(evidence);
+      }
+      list.append(item);
     }
     comparison.append(list);
   }
@@ -196,6 +232,7 @@ function showComparison(previous: Report, report: Report) {
 function setRunning(value: boolean) {
   running = value;
   input.disabled = value;
+  reportInput.disabled = value;
   submit.disabled = value || !input.files?.length;
   for (const button of exampleButtons) button.disabled = value;
 }
@@ -204,6 +241,38 @@ function showError(message: string) {
   error.textContent = message;
   error.hidden = false;
 }
+
+function acceptReport(report: Report) {
+  showReport(report);
+  if (current) showComparison(current, report);
+  if (report.execution_error) {
+    if (current) {
+      comparison.append(el('p', 'После сбоя предыдущая сборка сохранена как база для следующего сравнения.', 'meta'));
+    }
+    announcement.textContent = report.execution_error.message;
+    return;
+  }
+  current = report;
+  announcement.textContent = `Отчёт для ${report.build_name} готов.`;
+}
+
+reportInput.addEventListener('change', async () => {
+  const file = reportInput.files?.[0];
+  if (!file || running) return;
+  error.hidden = true;
+  setRunning(true);
+  try {
+    if (file.size > 10 * 1024 * 1024) throw new Error('Лимит файла — 10 МБ.');
+    acceptReport(parseReport(JSON.parse(await file.text())));
+  } catch (reason) {
+    const message = reason instanceof SyntaxError ? 'Файл не содержит корректный JSON.' :
+      reason instanceof Error ? reason.message : '';
+    showError(`Не удалось открыть отчёт. ${message}`.trim());
+  } finally {
+    reportInput.value = '';
+    setRunning(false);
+  }
+});
 
 async function start(name: string, request: (progress: Progress) => Promise<Report>) {
   if (running) return;
@@ -216,10 +285,7 @@ async function start(name: string, request: (progress: Progress) => Promise<Repo
       showGroup(group, phase === 'running' ? 'Проверяем' : 'Завершено',
         phase === 'running' ? 'running' : '');
     });
-    showReport(report);
-    if (current) showComparison(current, report);
-    current = report;
-    announcement.textContent = `Отчёт для ${report.build_name} готов.`;
+    acceptReport(report);
   } catch (reason) {
     for (const id of groupIds) showGroup(id, 'Отчёт не получен', 'unverified');
     const message = reason instanceof Error ? reason.message : 'Неизвестная ошибка.';

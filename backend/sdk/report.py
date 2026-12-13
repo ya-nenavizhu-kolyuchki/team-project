@@ -45,6 +45,9 @@ def sdk_group(snapshot=None, *, location="index.html", reason=None):
         details = dict(description=prefix + title, location=location,
                        evidence=prefix + evidence + _timeline(state, key), hint=hint)
         findings = [dict(id="sdk.init.demo-error", **details)] if issue else []
+        failure_ms = state.get("initFailureMs")
+        if findings and type(failure_ms) is int and failure_ms >= 0:
+            findings[0]["timeline"] = dict(action="Инициализация SDK", elapsed_ms=failure_ms)
         checks.append(dict(id="sdk." + key, status=status, findings=findings, **details))
 
     add("connection", "Подключение SDK", state.get("connected"),
@@ -68,3 +71,4 @@ def sdk_group(snapshot=None, *, location="index.html", reason=None):
         "Вызов LoadingAPI.ready() не подтверждён.",
         "Проверьте вызов ready() после загрузки игры.")
     return {"id": "sdk", "checks": checks}
+

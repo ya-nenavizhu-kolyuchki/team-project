@@ -76,6 +76,7 @@
           state.init = "failed";
           state.error = message;
           state.demoError = demoError;
+          state.initFailureMs = Math.round(now() - started);
         }
         throw error;
       }
@@ -100,6 +101,7 @@
           state.init = "resolved";
           delete state.error;
           delete state.demoError;
+          delete state.initFailureMs;
           try { watchReady(sdk, time); } catch { /* SDK may be read-only. */ }
         } else {
           record("init", label + " завершён без объекта SDK");
@@ -130,3 +132,4 @@
   }
   observe(games);
 })();
+

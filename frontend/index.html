@@ -38,6 +38,8 @@
           <input id="build" type="file" accept=".zip,application/zip" class="visually-hidden">
           <button id="submit" class="button primary" disabled>Запустить проверку</button>
         </form>
+        <label class="report-picker" for="report-file">Открыть JSON-отчёт</label>
+        <input id="report-file" class="visually-hidden" type="file" accept=".json,application/json">
         <div id="examples" class="examples" hidden>
           <p>Демо использует заранее подготовленные JSON-отчёты.</p>
           <div class="example-buttons">
@@ -61,8 +63,8 @@
     </div>
     <p id="announcement" class="visually-hidden" role="status"></p>
     <p id="error" class="error" role="alert" hidden></p>
-    <section id="report" class="report" aria-labelledby="report-title" hidden></section>
     <section id="comparison" class="report comparison" aria-labelledby="comparison-title" hidden></section>
+    <section id="report" class="report" aria-labelledby="report-title" hidden></section>
     <footer>Предварительная техническая проверка. Результат не гарантирует прохождение модерации Яндекс Игр.</footer>
   </main>
 </body>
