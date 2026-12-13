@@ -88,7 +88,7 @@ function detailsFor(record: Finding, includeEvidence = true): HTMLElement {
   return list;
 }
 
-function evidenceFor(finding: Finding, label = 'Доказательство'): HTMLElement {
+function evidenceFor(finding: Finding, label = 'Доказательство', onScreenshotLoad?: () => void): HTMLElement {
   const block = el('div');
   const details = el('details', '', 'finding-evidence');
   details.append(el('summary', label), detailsFor(finding));
@@ -101,7 +101,11 @@ function evidenceFor(finding: Finding, label = 'Доказательство'): 
     preview.type = 'button';
     const thumb = el('img');
     thumb.alt = '';
-    thumb.loading = 'lazy';
+    if (onScreenshotLoad) {
+      thumb.onload = onScreenshotLoad;
+    } else {
+      thumb.loading = 'lazy';
+    }
     thumb.onerror = () => preview.replaceWith(el('p', 'Не удалось открыть скриншот.', 'meta'));
     thumb.src = src;
     const caption = el('span', 'Открыть скриншот ↗');
@@ -166,8 +170,15 @@ function showReport(report: Report) {
     el('span', `Найдено проблем: ${findings}`, 'status issue'),
     el('span', `Не проверено: ${checks.filter(check => check.status === 'unverified').length}`, 'status unverified'),
   );
-  const frames = checks.flatMap(check => check.findings).filter(item => item.timeline?.screenshot);
-  if (frames.length) summary.append(el('span', `Скриншотов: ${frames.length}`, 'status shot-count'));
+  const screenshotCount = el('span', '', 'status shot-count');
+  screenshotCount.hidden = true;
+  summary.append(screenshotCount);
+  let loadedScreenshots = 0;
+  const countScreenshot = () => {
+    loadedScreenshots += 1;
+    screenshotCount.textContent = `Скриншотов: ${loadedScreenshots}`;
+    screenshotCount.hidden = false;
+  };
   const partial = checks.filter(check => check.status === 'issue' && check.complete === false).length;
   if (partial) summary.append(el('span', `Проверено частично: ${partial}`, 'status unverified'));
 
@@ -199,7 +210,7 @@ function showReport(report: Report) {
       row.append(detailsFor(check, !(id === 'sdk' && check.status === 'unverified')));
       for (const finding of check.findings) {
         const card = el('div', '', 'finding');
-        card.append(el('strong', finding.description), evidenceFor(finding));
+        card.append(el('strong', finding.description), evidenceFor(finding, undefined, countScreenshot));
         row.append(card);
       }
       section.append(row);
