@@ -136,6 +136,23 @@ function outcomes(report: Report): Map<string, Check> {
     [JSON.stringify([group.id, check.id]), check] as const)));
 }
 
+function findingsWithKeys(group: Group, findings: Finding[]) {
+  const occurrences = new Map<string, number>();
+  return findings.map(finding => {
+    if (group !== 'resources') return [finding.id, finding] as const;
+    const url = finding.location?.split('#', 1)[0] ?? '';
+    const start = url.indexOf('?');
+    const query = start === -1 ? '' : url.slice(start + 1);
+    // Stored browser IDs count occurrences across all query variants of a path.
+    const family = /^(?:http_error|request_failed)\.[a-f0-9]{16}(?=\.[1-9]\d*$)/.exec(finding.id)?.[0];
+    if (!family) return [JSON.stringify([finding.id, query]), finding] as const;
+    const key = JSON.stringify([family, query]);
+    const occurrence = (occurrences.get(key) ?? 0) + 1;
+    occurrences.set(key, occurrence);
+    return [JSON.stringify([family, query, occurrence]), finding] as const;
+  });
+}
+
 // Chromium currently appends an occurrence number to a JS error fingerprint.
 // Those numbers can shift when a different occurrence disappears.
 function javascriptFamilies(findings: Finding[]) {
@@ -192,11 +209,11 @@ export function compareReports(previous: Report, current: Report) {
         const key = JSON.stringify([group, check.id]);
         const match = other.get(key);
         const uncertainIds = excluded.get(key);
-        const knownIds = new Set(match?.findings.map(({ id }) => id));
-        for (const finding of check.findings) {
+        const knownKeys = new Set(findingsWithKeys(group, match?.findings ?? []).map(([id]) => id));
+        for (const [findingKey, finding] of findingsWithKeys(group, check.findings)) {
           if (uncertainIds?.has(finding.id)) continue;
           const item = { group, checkId: check.id, finding };
-          if (knownIds.has(finding.id)) recurring.push(item);
+          if (knownKeys.has(findingKey)) recurring.push(item);
           else if (!match || match.status === 'unverified' || match.complete === false) uncertain.push(item);
           else changed.push(item);
         }
@@ -216,3 +233,4 @@ export function compareReports(previous: Report, current: Report) {
     ambiguous,
   };
 }
+

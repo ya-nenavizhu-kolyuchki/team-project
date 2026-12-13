@@ -47,6 +47,11 @@ def validate(report):
             status = check['status']
             if status not in ('passed', 'issue', 'unverified') or (status == 'issue') != bool(findings):
                 raise ValueError(f"{check['id']}: несовместимые status и findings")
+            complete = check.get('complete')
+            if ('complete' in check and type(complete) is not bool
+                    or complete is False and status == 'passed'
+                    or complete is True and status == 'unverified'):
+                raise ValueError(f"{check['id']}: несовместимые status и complete")
             for item in [check, *findings.values()]:
                 if not all(text(item.get(k)) for k in ('description', 'evidence', 'hint')):
                     raise ValueError(f"{item['id']}: нужны description, evidence и hint")
@@ -88,6 +93,17 @@ def compare(case, report, counts):
             counts['missed_unverified'] += 1
         if statuses != {want} and not (want == 'issue' and statuses == {'passed', 'issue'}):
             differences.append(f"{name}: {', '.join(sorted(statuses)) or 'нет проверки'} вместо {want}")
+
+        partial = sum(c['status'] == 'issue' and c.get('complete') is False for c in checks)
+        if expected['status'] == 'issue' and expected.get('complete') is False:
+            if partial:
+                counts['expected_partial'] += partial
+            else:
+                counts['missed_partial'] += 1
+                differences.append(f'{name}: ожидалась частичная проверка с находками')
+        elif partial:
+            counts['unexpected_partial'] += partial
+            differences.append(f'{name}: частичная проверка с находками ({partial})')
 
         remaining = [(c['id'], f) for c in checks for f in c['findings']]
         for problem in expected['findings']:
@@ -196,6 +212,8 @@ def main():
     print(f'TP {tp}, FP {fp}, FN {fn}, Precision {rate(tp, tp + fp)}, Recall {rate(tp, tp + fn)}')
     print(f"Unverified: ожидаемых {counts['expected_unverified']}, неожиданных {counts['unexpected_unverified']}, "
           f"пропущенных {counts['missed_unverified']}")
+    print(f"Частичные проверки с находками: ожидаемых {counts['expected_partial']}, "
+          f"неожиданных {counts['unexpected_partial']}, пропущенных {counts['missed_partial']}")
     if times:
         print(f'Среднее время {sum(times) / len(times):.1f} мс, общее {sum(times):g} мс ({len(times)} замеров)')
     else:

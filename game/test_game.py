@@ -87,6 +87,25 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(compare(cases['F01'], report, counts))
         self.assertEqual((counts['tp'], counts['fp'], counts['fn']), (3, 1, 1))
 
+    def test_partial_check_keeps_findings_but_fails_full_scenario(self):
+        case = cases['C01']
+        report = deepcopy(case['expected'])
+        report['run_id'] = 'run-C01'
+        report['groups'][1]['checks'][0]['complete'] = False
+        counts = Counter()
+        self.assertIn('resources: частичная проверка с находками (1)', compare(case, report, counts))
+        self.assertEqual((counts['tp'], counts['fp'], counts['fn']), (1, 0, 0))
+        self.assertEqual(counts['unexpected_partial'], 1)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'partial.json'
+            path.write_text(json.dumps(report), encoding='utf-8')
+            cmd = [sys.executable, EXPECTED.with_name('verify.py'), '--reports', tmp, '--scenario', 'C01']
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('TP 1, FP 0, FN 0', result.stdout)
+            self.assertIn('Частичные проверки с находками: ожидаемых 0, неожиданных 1', result.stdout)
+
     def test_invalid_reports(self):
         for change in (
             lambda r: r.update(duration_ms=-1),
@@ -96,6 +115,8 @@ class ReportTests(unittest.TestCase):
             lambda r: r['groups'][3]['checks'].append(r['groups'][3]['checks'][0]),
             lambda r: r['groups'][1]['checks'][0].update(status='unverified'),
             lambda r: r['groups'][1]['checks'][0].update(findings=[]),
+            lambda r: r['groups'][1]['checks'][0].update(complete='false'),
+            lambda r: r['groups'][3]['checks'][-1].update(complete=True),
             lambda r: r['groups'][2]['checks'][0].update(status='failed'),
         ):
             report = deepcopy(cases['F01']['expected'])
