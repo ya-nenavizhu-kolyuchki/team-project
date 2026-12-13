@@ -211,7 +211,10 @@ def main(argv=None):
     parser.add_argument("--fail-on-unverified", action="store_true", help="Вернуть 3 при неполной проверке без находок")
     args = parser.parse_args(argv)
     try:
-        if args.out and args.out.resolve() == args.build.resolve():
+        if args.out and (
+            args.out.resolve() == args.build.resolve()
+            or (args.out.exists() and args.out.samefile(args.build))
+        ):
             raise ValueError("Пути к ZIP и выходному JSON должны различаться")
         report = check_build(args.build)
         document = json.dumps(report, ensure_ascii=False, indent=2) + "\n"

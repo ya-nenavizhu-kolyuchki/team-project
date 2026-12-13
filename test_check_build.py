@@ -31,6 +31,17 @@ class BuildCheckTests(unittest.TestCase):
             for name in files:
                 archive.writestr(name, "<title>Test game</title>")
 
+    def test_output_hard_link_cannot_overwrite_input(self):
+        self.write(["nested/index.html"])
+        original = self.build.read_bytes()
+        output = self.directory / "report.json"
+        try:
+            output.hardlink_to(self.build)
+        except OSError as error:
+            self.skipTest(f"Hard links unavailable: {error}")
+        self.assertEqual(main([str(self.build), "--out", str(output)]), 2)
+        self.assertEqual(self.build.read_bytes(), original)
+
     def test_correct_archive_has_four_groups(self):
         self.write(["index.html", "assets/game.js"])
         report = check_build(self.build, successful_browser)
