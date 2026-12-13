@@ -8,14 +8,16 @@ from urllib.error import HTTPError
 from urllib.parse import urljoin
 from urllib.request import urlopen
 from uuid import NAMESPACE_URL, uuid5
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
-from check_build import BROWSER_GROUPS, check_browser, check_build, main, result, summary
+from backend.preflight import BROWSER_GROUPS, check
+from backend.server import app
+from check_build import check_browser, check_build, main, summary
 
 
 def successful_browser(directory):
     assert (directory / "index.html").is_file()
-    return [dict(id=group, checks=[result(ident, label, "OK") for ident, label in checks])
+    return [dict(id=group, checks=[dict(check(ident, "passed", "OK", "None"), description=label) for ident, label in checks])
             for group, checks in BROWSER_GROUPS.items()]
 
 
@@ -78,21 +80,43 @@ class BuildCheckTests(unittest.TestCase):
         self.assertEqual(failed["findings"][0]["id"],
                          f"archive.unpack.{uuid5(NAMESPACE_URL, failed['evidence'])}")
         self.write(["index.html"])
-        with patch("check_build.MAX_BYTES", 0):
-            report = check_build(self.build, successful_browser)
+        with ZipFile(self.build, "w", compression=ZIP_DEFLATED) as archive:
+            archive.writestr("index.html", "game")
+            with archive.open("too-large.bin", "w") as padding:
+                block = b"\0" * 1_000_000
+                for _ in range(100):
+                    padding.write(block)
+        report = check_build(self.build, successful_browser)
         failed = report["groups"][0]["checks"][0]
         self.assertEqual(failed["evidence"], "Распакованный объём превышает 100 МБ.")
         self.assertEqual(failed["findings"][0]["id"],
                          f"archive.unpack.{uuid5(NAMESPACE_URL, failed['evidence'])}")
 
     def test_archive_names_and_folders_use_integration_api_ids(self):
-        self.write(["index.html", "my file.png", "новая папка/a.png", "новая папка/b.png"])
+        self.write(["index.html", "my file.txt", "новая папка/a.txt", "новая папка/b.txt"])
         report = check_build(self.build, successful_browser)
         checks = report["groups"][0]["checks"]
-        self.assertEqual([(c["id"], c["status"]) for c in checks],
-                         [("archive.unpack", "passed"), ("archive.index", "passed"), ("archive.names", "issue")])
-        self.assertEqual([(f["id"], f["location"]) for f in checks[-1]["findings"]],
-                         [("my file.png", "my file.png"), ("новая папка", "новая папка")])
+        by_id = {check["id"]: check for check in checks}
+        self.assertEqual(by_id["archive.unpack"]["status"], "passed")
+        self.assertEqual(by_id["archive.index"]["status"], "passed")
+        self.assertEqual(by_id["archive.names"]["status"], "issue")
+        self.assertEqual([(f["id"], f["location"]) for f in by_id["archive.names"]["findings"]],
+                         [("my file.txt", "my file.txt"), ("новая папка", "новая папка")])
+
+    def test_cli_and_api_share_empty_index_and_invalid_png_findings(self):
+        with ZipFile(self.build, "w") as archive:
+            archive.writestr("index.html", "")
+            archive.writestr("sprite.png", "not a PNG")
+        cli = check_build(self.build, successful_browser)
+        (self.directory / "index.html").touch()
+        with patch.dict(app.config, BROWSER_RUNNER=lambda *_: successful_browser(self.directory)):
+            with app.test_client() as client, self.build.open("rb") as stream:
+                response = client.post("/api/checks", data={"build": (stream, self.build.name)})
+        self.assertEqual(response.status_code, 200)
+        api = response.get_json()
+        self.assertEqual(cli["groups"], api["groups"])
+        issues = {c["id"] for c in cli["groups"][0]["checks"] if c["status"] == "issue"}
+        self.assertEqual(issues, {"archive.empty_index", "archive.png_signature"})
 
     def test_asset_server_serves_files_without_directory_indexes(self):
         assets = self.directory / "assets"
@@ -142,3 +166,4 @@ class BuildCheckTests(unittest.TestCase):
         report = json.loads(output.read_text(encoding="utf-8"))
         self.assertEqual(report["execution_error"]["code"], "browser_startup")
         self.assertEqual(summary(report), (0, 5))
+

@@ -164,6 +164,8 @@ def main():
             report = read_report(path)
             if not isinstance(report, dict) or not text(report.get('build_name')):
                 raise ValueError('Нет build_name')
+            if isinstance(report.get('run_id'), str) and report['run_id'].startswith('expected-'):
+                raise ValueError('Получен эталон. Нужен отчёт реальной проверки ZIP.')
             reports.setdefault(report['build_name'], []).append(report)
         except (OSError, KeyError, TypeError, ValueError, OverflowError) as error:
             print(f'{path.name}: ошибка отчёта {error}')
@@ -203,3 +205,4 @@ def main():
 
 if __name__ == '__main__':
     raise SystemExit(main())
+

@@ -110,15 +110,26 @@ class ReportTests(unittest.TestCase):
             path.write_text(progress)
             with self.assertRaises(ValueError):
                 read_report(path)
-            event = dict(type='report', report=cases['F01']['expected'])
+            first = dict(cases['F01']['expected'], run_id='run-F01')
+            event = dict(type='report', report=first)
             path.write_text(progress + json.dumps(event) + '\n')
             other = Path(tmp) / 'another.json'
-            other.write_text(json.dumps(dict(cases['F02']['expected'], duration_ms=70)))
+            other.write_text(json.dumps(dict(cases['F02']['expected'], run_id='run-F02', duration_ms=70)))
             cmd = [sys.executable, EXPECTED.with_name('verify.py'), '--reports', tmp, '--scenario', 'F01', 'F02']
             self.assertIn('70.0 мс', subprocess.check_output(cmd, text=True))
-            other.write_text(json.dumps(cases['F01']['expected']))
+            other.write_text(json.dumps(first))
             self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 1)
+
+    def test_exported_reference_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'reference.json'
+            path.write_text(json.dumps(cases['F01']['expected']))
+            cmd = [sys.executable, EXPECTED.with_name('verify.py'), '--reports', tmp, '--scenario', 'F01']
+            result = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8')
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('эталон', result.stdout)
 
 
 if __name__ == '__main__':
     unittest.main()
+
