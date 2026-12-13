@@ -44,6 +44,40 @@ test('evidence can change while the identified problem remains the same', () => 
   assert.equal(diff.added.length + diff.resolved.length, 0);
 });
 
+test('a different resource query is a different finding even when browser IDs match', () => {
+  const before = example('with-issues');
+  const sample = before.groups.find(group => group.id === 'resources')!.checks[0].findings[0];
+  sample.id = 'http_error.148471c334e61892.1';
+  sample.location = 'http://localhost:8000/image.png?variant=small';
+  const after = structuredClone(before);
+  const replacement = after.groups.find(group => group.id === 'resources')!.checks[0].findings[0];
+  replacement.location = 'http://localhost:9000/image.png?variant=large';
+
+  const diff = compareReports(before, after);
+  assert.deepEqual(diff.resolved.map(({ finding }) => finding), [sample]);
+  assert.deepEqual(diff.added.map(({ finding }) => finding), [replacement]);
+});
+
+test('reordered resource query variants match across temporary ports and occurrence IDs', () => {
+  const before = example('with-issues');
+  const after = structuredClone(before);
+  for (const [report, port, queries] of [
+    [before, 8000, ['?variant=small', '', '?variant=large']],
+    [after, 9000, ['?variant=large', '?variant=small', '']],
+  ] as const) {
+    const check = report.groups.find(group => group.id === 'resources')!.checks[0];
+    check.findings = queries.map((query, index) => ({
+      ...check.findings[0],
+      id: `http_error.148471c334e61892.${index + 1}`,
+      location: `http://localhost:${port}/image.png${query}`,
+    }));
+  }
+
+  const diff = compareReports(before, after);
+  assert.equal(diff.recurring.filter(({ group }) => group === 'resources').length, 3);
+  assert.equal(diff.added.length + diff.resolved.length, 0);
+});
+
 test('partial issue checks preserve findings without confirming absent findings in either direction', () => {
   const before = example('with-issues');
   const beforeCheck = before.groups[2].checks[0];
@@ -145,3 +179,4 @@ test('execution failure is preserved when a CLI report is reopened and exported'
   report.execution_error = { code: 'browser_startup', message: 'Не удалось запустить Chromium.' };
   assert.deepEqual(parseReport(JSON.parse(JSON.stringify(report))).execution_error, report.execution_error);
 });
+
