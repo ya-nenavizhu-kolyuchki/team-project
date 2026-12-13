@@ -1,0 +1,29 @@
+body {
+  margin: 0;
+  background: #83d6f4;
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+canvas {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+button {
+  position: absolute;
+  top: 3%;
+  right: 3%;
+  width: clamp(44px, 9vmin, 80px);
+  aspect-ratio: 1;
+  padding: 1.2vmin;
+  background: none;
+  border: none;
+  color: #38263b;
+  cursor: pointer;
+}
+[aria-pressed="true"] .off, [aria-pressed="false"] .on {
+  display: none;
+}
