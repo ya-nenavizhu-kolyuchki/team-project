@@ -27,7 +27,22 @@
         <b class="spark spark-top">✦</b><b class="spark spark-bottom">✦</b>
       </div>
     </section>
-    <div class="workspace">
+    <section class="project-bar panel" aria-label="Выбор проекта">
+      <div id="project-controls" class="project-line" hidden>
+        <label for="project">Проект</label>
+        <select id="project"></select>
+        <button class="button" type="button" id="create-project">+ Новый проект</button>
+      </div>
+      <form class="project-line" id="project-form">
+        <label for="project-name">Новый проект</label>
+        <input id="project-name" placeholder="Название игры" maxlength="80" required autocomplete="off">
+        <button class="button primary" type="submit">Создать проект</button>
+        <button class="button" type="button" id="cancel-project" hidden>Отмена</button>
+      </form>
+      <p class="meta">Для каждой игры создайте свой проект. История хранится в этом браузере.</p>
+      <p id="storage-warning" role="alert" hidden></p>
+    </section>
+    <div class="workspace" id="workspace" hidden>
       <section class="panel upload" aria-labelledby="upload-title">
         <h2 id="upload-title">Загрузка сборки</h2>
         <form id="upload-form">
@@ -63,6 +78,23 @@
     </div>
     <p id="announcement" class="visually-hidden" role="status"></p>
     <p id="error" class="error" role="alert" hidden></p>
+    <section id="history" class="report history" aria-labelledby="history-title" hidden>
+      <h2 id="history-title">История проверок</h2>
+      <div class="history-scroll">
+        <table>
+          <thead><tr>
+            <th>Версия</th><th>Сборка</th><th>Добавлена</th><th>Проблем</th>
+            <th>Исправлено</th><th>Новых</th><th>Статус</th>
+          </tr></thead>
+          <tbody id="versions"></tbody>
+        </table>
+      </div>
+      <p class="meta">Счётчики в таблице сравнивают версию с предыдущей проверкой без сбоя. Выберите версию, чтобы открыть отчёт.</p>
+      <div class="project-line" id="compare-controls">
+        <label for="baseline" id="baseline-label"></label>
+        <select id="baseline"></select>
+      </div>
+    </section>
     <section id="comparison" class="report comparison" aria-labelledby="comparison-title" hidden></section>
     <section id="report" class="report" aria-labelledby="report-title" hidden></section>
     <footer>Предварительная техническая проверка. Результат не гарантирует прохождение модерации Яндекс Игр.</footer>
