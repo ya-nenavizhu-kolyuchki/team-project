@@ -4,7 +4,7 @@
 
 [![Открыть видеодемонстрацию проверки игры](docs/demo/preview.jpg)](docs/demo/game-checker-demo.mp4)
 
-[Посмотреть видео с русской озвучкой (4:01)](docs/demo/game-checker-demo.mp4) · [Скачать MP4](https://github.com/ya-nenavizhu-kolyuchki/team-project/raw/refs/heads/main/docs/demo/game-checker-demo.mp4)
+[Посмотреть видео без звука (4:01)](docs/demo/game-checker-demo.mp4) · [Скачать MP4](https://github.com/ya-nenavizhu-kolyuchki/team-project/raw/refs/heads/main/docs/demo/game-checker-demo.mp4)
 
 - **0:00** — создание проекта и загрузка тестовой игры.
 - **0:56** — проверка первой версии `F01-broken.zip`.
