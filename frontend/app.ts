@@ -88,23 +88,50 @@ function detailsFor(record: Finding, includeEvidence = true): HTMLElement {
   return list;
 }
 
-function evidenceFor(finding: Finding): HTMLElement {
+function evidenceFor(finding: Finding, label = 'Доказательство'): HTMLElement {
+  const block = el('div');
   const details = el('details', '', 'finding-evidence');
-  details.append(el('summary', 'Доказательство'), detailsFor(finding));
+  details.append(el('summary', label), detailsFor(finding));
   const timeline = finding.timeline;
   const screenshot = timeline?.screenshot;
   if (timeline && screenshot) {
-    const frame = el('figure');
-    const picture = el('img');
-    picture.src = `data:image/jpeg;base64,${screenshot.data}`;
-    picture.alt = 'Экран игры после обнаружения сбоя';
-    picture.loading = 'lazy';
-    frame.append(picture, el('figcaption', `Кадр снят через ${screenshot.elapsed_ms - timeline.elapsed_ms} мс после обнаружения сбоя.`));
-    details.append(frame);
+    const src = `data:image/jpeg;base64,${screenshot.data}`;
+    const delay = `Снято через ${screenshot.elapsed_ms - timeline.elapsed_ms} мс после сбоя`;
+    const preview = el('button', '', 'shot-preview');
+    preview.type = 'button';
+    const thumb = el('img');
+    thumb.alt = '';
+    thumb.loading = 'lazy';
+    thumb.onerror = () => preview.replaceWith(el('p', 'Не удалось открыть скриншот.', 'meta'));
+    thumb.src = src;
+    const caption = el('span', 'Открыть скриншот ↗');
+    caption.append(el('small', delay));
+    preview.append(thumb, caption);
+    preview.onclick = () => {
+      const dialog = el('dialog', '', 'shot-viewer');
+      dialog.setAttribute('aria-label', 'Скриншот игры');
+      const close = el('button', 'Закрыть', 'button');
+      close.type = 'button';
+      close.onclick = () => dialog.close();
+      const save = el('a', 'Скачать JPEG');
+      save.href = src;
+      save.download = `game-${screenshot.elapsed_ms}ms.jpg`;
+      const bar = el('div', '', 'shot-actions');
+      bar.append(save, close);
+      const picture = el('img');
+      picture.src = src;
+      picture.alt = finding.description;
+      dialog.append(bar, picture, el('p', delay, 'meta'));
+      dialog.onclose = () => dialog.remove();
+      document.body.append(dialog);
+      dialog.showModal();
+    };
+    block.append(preview);
   } else if (timeline) {
     details.append(el('p', 'Скриншот недоступен.', 'meta'));
   }
-  return details;
+  block.append(details);
+  return block;
 }
 
 function downloadReport(report: Report) {
@@ -139,6 +166,8 @@ function showReport(report: Report) {
     el('span', `Найдено проблем: ${findings}`, 'status issue'),
     el('span', `Не проверено: ${checks.filter(check => check.status === 'unverified').length}`, 'status unverified'),
   );
+  const frames = checks.flatMap(check => check.findings).filter(item => item.timeline?.screenshot);
+  if (frames.length) summary.append(el('span', `Скриншотов: ${frames.length}`, 'status shot-count'));
   const partial = checks.filter(check => check.status === 'issue' && check.complete === false).length;
   if (partial) summary.append(el('span', `Проверено частично: ${partial}`, 'status unverified'));
 
@@ -208,10 +237,8 @@ function showComparison(previous: Report, report: Report) {
       const place = finding.location ? ` (${finding.location})` : '';
       const item = el('li', `${groups[group]} · ${finding.description}${place}`);
       if (showEvidence) {
-        const evidence = evidenceFor(finding);
-        evidence.querySelector('summary')!.textContent = rows === diff.resolved
-          ? 'Как проявлялась ошибка раньше' : 'Показать доказательство';
-        item.append(evidence);
+        item.append(evidenceFor(finding, rows === diff.resolved
+          ? 'Как проявлялась ошибка раньше' : 'Показать доказательство'));
       }
       list.append(item);
     }
